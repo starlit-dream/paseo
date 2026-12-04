@@ -1,6 +1,7 @@
 import { usePublishPanelInstanceAttributes } from "@/panels/panel-instance-attributes";
 import type {
   PluginAgentPanelProps,
+  PluginPanelTargetParams,
   PluginWorkspacePanelProps,
   PluginTab,
 } from "@getpaseo/plugin/client";
@@ -26,6 +27,8 @@ import { PluginInstallationProvider } from "../installation-provider";
 import { SurfaceErrorBoundary } from "../surface-error-boundary";
 import { resolvePluginWorkspacePanel } from "./resolution";
 import { resolvePluginPlatform } from "../platform";
+
+const EMPTY_WORKSPACE_PARAMS: PluginPanelTargetParams = Object.freeze({});
 
 const pluginThemeMapping = (theme: Theme) => ({
   theme: toPluginTheme(theme),
@@ -67,6 +70,16 @@ function PluginPanelBody({ theme }: { theme: PluginTheme }) {
   const host = useMemo(() => ({ id: serverId, label: hostLabel }), [hostLabel, serverId]);
   const layout = useMemo(() => ({ compact, platform: resolvePluginPlatform() }), [compact]);
   const navigation = usePluginHostNavigation(serverId);
+  const workspaceParams = useMemo<PluginPanelTargetParams>(
+    () => (target.params ? Object.freeze({ ...target.params }) : EMPTY_WORKSPACE_PARAMS),
+    [target.params],
+  );
+  const targetAgentId = target.context === "agent" ? target.agentId : null;
+  const agentParams = useMemo(
+    () =>
+      targetAgentId !== null ? Object.freeze({ ...target.params, agentId: targetAgentId }) : null,
+    [target.params, targetAgentId],
+  );
 
   if (!plugin || !contribution || !workspaceExists) {
     return <PluginPanelUnavailable />;
@@ -78,10 +91,10 @@ function PluginPanelBody({ theme }: { theme: PluginTheme }) {
   let panel;
   let Surface: unknown;
   if (contribution.context === "workspace") {
-    const props: PluginWorkspacePanelProps = {
+    const props: PluginWorkspacePanelProps<PluginPanelTargetParams> = {
       // COMPAT(pluginPanelFlatProps): added in v0.13.0, remove after 2027-04-23
       context: "workspace",
-      params: {},
+      params: workspaceParams,
       revision: panelRevision ?? 0,
       tab,
       theme,
@@ -93,11 +106,11 @@ function PluginPanelBody({ theme }: { theme: PluginTheme }) {
     const Component = contribution.Component;
     Surface = Component;
     panel = <Component {...props} />;
-  } else if (agentExists && target.context === "agent") {
-    const props: PluginAgentPanelProps = {
+  } else if (agentExists && target.context === "agent" && agentParams) {
+    const props: PluginAgentPanelProps<PluginPanelTargetParams> = {
       // COMPAT(pluginPanelFlatProps): added in v0.13.0, remove after 2027-04-23
       context: "agent",
-      params: { agentId: target.agentId },
+      params: agentParams,
       revision: panelRevision ?? 0,
       tab,
       theme,
