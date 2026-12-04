@@ -1,0 +1,33 @@
+name: build-apk
+on:
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install JS dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Expo prebuild (android)
+        working-directory: packages/app
+        env:
+          APP_VARIANT: production
+        run: npx expo prebuild --platform android --no-install
+      - name: Gradle assembleDebug
+        working-directory: packages/app/android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paseo-apk
+          path: packages/app/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
