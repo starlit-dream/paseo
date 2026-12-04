@@ -1,6 +1,11 @@
 name: build-apk
 on:
   workflow_dispatch:
+    inputs:
+      abi:
+        description: "Single ABI to build (arm64-v8a recommended)"
+        required: false
+        default: "arm64-v8a"
 
 jobs:
   apk:
@@ -23,11 +28,16 @@ jobs:
         env:
           APP_VARIANT: production
         run: npx expo prebuild --platform android --no-install
-      - name: Gradle assembleDebug
+      - name: Gradle assembleRelease (single ABI)
         working-directory: packages/app/android
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=${{ inputs.abi }}
+      - name: Collect APKs
+        run: |
+          mkdir -p out
+          find packages/app/android/app/build/outputs/apk -name "*.apk" -exec cp {} out/ \;
+          ls -lh out
       - uses: actions/upload-artifact@v4
         with:
           name: paseo-apk
-          path: packages/app/android/app/build/outputs/apk/debug/*.apk
+          path: out/*.apk
           if-no-files-found: error
