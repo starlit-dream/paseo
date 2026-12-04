@@ -25,11 +25,7 @@ import { pluginIconComponent } from "../icons";
 import { useInstalledPlugin } from "../registry";
 import { PluginInstallationProvider } from "../installation-provider";
 import { SurfaceErrorBoundary } from "../surface-error-boundary";
-import {
-  buildPluginPanelTarget,
-  describePluginPanelParams,
-  resolvePluginWorkspacePanel,
-} from "./resolution";
+import { parseRegisteredPluginPanelParams, resolvePluginWorkspacePanel } from "./resolution";
 import { resolvePluginPlatform } from "../platform";
 
 const EMPTY_WORKSPACE_PARAMS: PluginPanelTargetParams = Object.freeze({});
@@ -37,6 +33,86 @@ const EMPTY_WORKSPACE_PARAMS: PluginPanelTargetParams = Object.freeze({});
 const pluginThemeMapping = (theme: Theme) => ({
   theme: toPluginTheme(theme),
 });
+
+function ValidatedPluginPanelSurface({
+  contribution,
+  target,
+  revision,
+  tab,
+  theme,
+  host,
+  layout,
+  navigation,
+  workspaceId,
+}: {
+  contribution: NonNullable<ReturnType<typeof resolvePluginWorkspacePanel>>;
+  target: Extract<import("@/workspace-tabs/model").WorkspaceTabTarget, { kind: "plugin" }>;
+  revision: number;
+  tab: PluginTab;
+  theme: PluginTheme;
+  host: { id: string; label: string };
+  layout: { compact: boolean; platform: ReturnType<typeof resolvePluginPlatform> };
+  navigation: ReturnType<typeof usePluginHostNavigation>;
+  workspaceId: string;
+}) {
+  const parsed = useMemo(
+    () => parseRegisteredPluginPanelParams(contribution, target),
+    [contribution, target],
+  );
+  const workspaceParams = useMemo<PluginPanelTargetParams>(
+    () => (parsed.ok ? Object.freeze({ ...parsed.params }) : EMPTY_WORKSPACE_PARAMS),
+    [parsed],
+  );
+  const agentParams = useMemo(
+    () =>
+      parsed.ok && parsed.context === "agent"
+        ? Object.freeze({ ...parsed.params, agentId: parsed.agentId })
+        : null,
+    [parsed],
+  );
+
+  if (!parsed.ok) {
+    return <PluginPanelUnavailable />;
+  }
+
+  if (contribution.context === "workspace") {
+    const props: PluginWorkspacePanelProps<PluginPanelTargetParams> = {
+      // COMPAT(pluginPanelFlatProps): added in v0.13.0, remove after 2027-04-23
+      context: "workspace",
+      params: workspaceParams,
+      revision,
+      tab,
+      theme,
+      host,
+      layout,
+      navigation,
+      workspaceId,
+    };
+    const Component = contribution.Component;
+    return <Component {...props} />;
+  }
+
+  if (parsed.context !== "agent" || !agentParams) {
+    return <PluginPanelUnavailable />;
+  }
+
+  const props: PluginAgentPanelProps<PluginPanelTargetParams> = {
+    // COMPAT(pluginPanelFlatProps): added in v0.13.0, remove after 2027-04-23
+    context: "agent",
+    params: agentParams,
+    revision,
+    tab,
+    theme,
+    host,
+    layout,
+    navigation,
+    workspaceId,
+    // COMPAT(pluginPanelFlatProps): added in v0.13.0, remove after 2027-04-23
+    agentId: parsed.agentId,
+  };
+  const Component = contribution.Component;
+  return <Component {...props} />;
+}
 
 function PluginPanelBody({ theme }: { theme: PluginTheme }) {
   const {
@@ -74,88 +150,36 @@ function PluginPanelBody({ theme }: { theme: PluginTheme }) {
   const host = useMemo(() => ({ id: serverId, label: hostLabel }), [hostLabel, serverId]);
   const layout = useMemo(() => ({ compact, platform: resolvePluginPlatform() }), [compact]);
   const navigation = usePluginHostNavigation(serverId);
-  const validatedTarget = useMemo(() => {
-    if (!contribution) return null;
-    try {
-      return buildPluginPanelTarget(
-        target.pluginId,
-        contribution,
-        describePluginPanelParams(target),
-      );
-    } catch {
-      return null;
-    }
-  }, [contribution, target]);
-  const workspaceParams = useMemo<PluginPanelTargetParams>(
-    () =>
-      validatedTarget?.params
-        ? Object.freeze({ ...validatedTarget.params })
-        : EMPTY_WORKSPACE_PARAMS,
-    [validatedTarget?.params],
-  );
-  const targetAgentId = validatedTarget?.context === "agent" ? validatedTarget.agentId : null;
-  const agentParams = useMemo(
-    () =>
-      targetAgentId !== null
-        ? Object.freeze({ ...validatedTarget?.params, agentId: targetAgentId })
-        : null,
-    [validatedTarget?.params, targetAgentId],
-  );
 
-  if (!plugin || !contribution || !validatedTarget || !workspaceExists) {
+  if (!plugin || !contribution || !workspaceExists) {
     return <PluginPanelUnavailable />;
   }
   if (!client) {
     return <PluginPanelUnavailable message="Plugin host is offline." />;
   }
-
-  let panel;
-  let Surface: unknown;
-  if (contribution.context === "workspace") {
-    const props: PluginWorkspacePanelProps<PluginPanelTargetParams> = {
-      // COMPAT(pluginPanelFlatProps): added in v0.13.0, remove after 2027-04-23
-      context: "workspace",
-      params: workspaceParams,
-      revision: panelRevision ?? 0,
-      tab,
-      theme,
-      host,
-      layout,
-      navigation,
-      workspaceId,
-    };
-    const Component = contribution.Component;
-    Surface = Component;
-    panel = <Component {...props} />;
-  } else if (agentExists && validatedTarget.context === "agent" && agentParams) {
-    const props: PluginAgentPanelProps<PluginPanelTargetParams> = {
-      // COMPAT(pluginPanelFlatProps): added in v0.13.0, remove after 2027-04-23
-      context: "agent",
-      params: agentParams,
-      revision: panelRevision ?? 0,
-      tab,
-      theme,
-      host,
-      layout,
-      navigation,
-      workspaceId,
-      // COMPAT(pluginPanelFlatProps): added in v0.13.0, remove after 2027-04-23
-      agentId: validatedTarget.agentId,
-    };
-    const Component = contribution.Component;
-    Surface = Component;
-    panel = <Component {...props} />;
-  } else {
+  if (contribution.context === "agent" && !agentExists) {
     return <PluginPanelUnavailable />;
   }
 
   return (
     <SurfaceErrorBoundary
       installation={plugin}
-      Surface={Surface}
+      Surface={contribution.Component}
       key={`${serverId}/${target.pluginId}/${target.panelId}/${target.context}`}
     >
-      <PluginInstallationProvider plugin={plugin}>{panel}</PluginInstallationProvider>
+      <PluginInstallationProvider plugin={plugin}>
+        <ValidatedPluginPanelSurface
+          contribution={contribution}
+          target={target}
+          revision={panelRevision ?? 0}
+          tab={tab}
+          theme={theme}
+          host={host}
+          layout={layout}
+          navigation={navigation}
+          workspaceId={workspaceId}
+        />
+      </PluginInstallationProvider>
     </SurfaceErrorBoundary>
   );
 }

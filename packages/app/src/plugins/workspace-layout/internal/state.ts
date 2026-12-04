@@ -85,7 +85,7 @@ function toTab(workspace: Workspace, { tab, paneId }: OpenTab): PluginLayoutTab 
   return {
     id: tab.tabId,
     paneId,
-    ...describePanel(tab.target),
+    ...describePanel(workspace.serverId, tab.target),
     locations: panelLocations(workspace.serverId, tab.target),
     title: readTabTitle({ ...workspace, target: tab.target }),
     modified: getWorkspacePanelAttributes(workspace.key, tab.tabId).modified,
