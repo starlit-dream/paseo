@@ -25,7 +25,11 @@ import { pluginIconComponent } from "../icons";
 import { useInstalledPlugin } from "../registry";
 import { PluginInstallationProvider } from "../installation-provider";
 import { SurfaceErrorBoundary } from "../surface-error-boundary";
-import { resolvePluginWorkspacePanel } from "./resolution";
+import {
+  buildPluginPanelTarget,
+  describePluginPanelParams,
+  resolvePluginWorkspacePanel,
+} from "./resolution";
 import { resolvePluginPlatform } from "../platform";
 
 const EMPTY_WORKSPACE_PARAMS: PluginPanelTargetParams = Object.freeze({});
@@ -70,18 +74,35 @@ function PluginPanelBody({ theme }: { theme: PluginTheme }) {
   const host = useMemo(() => ({ id: serverId, label: hostLabel }), [hostLabel, serverId]);
   const layout = useMemo(() => ({ compact, platform: resolvePluginPlatform() }), [compact]);
   const navigation = usePluginHostNavigation(serverId);
+  const validatedTarget = useMemo(() => {
+    if (!contribution) return null;
+    try {
+      return buildPluginPanelTarget(
+        target.pluginId,
+        contribution,
+        describePluginPanelParams(target),
+      );
+    } catch {
+      return null;
+    }
+  }, [contribution, target]);
   const workspaceParams = useMemo<PluginPanelTargetParams>(
-    () => (target.params ? Object.freeze({ ...target.params }) : EMPTY_WORKSPACE_PARAMS),
-    [target.params],
+    () =>
+      validatedTarget?.params
+        ? Object.freeze({ ...validatedTarget.params })
+        : EMPTY_WORKSPACE_PARAMS,
+    [validatedTarget?.params],
   );
-  const targetAgentId = target.context === "agent" ? target.agentId : null;
+  const targetAgentId = validatedTarget?.context === "agent" ? validatedTarget.agentId : null;
   const agentParams = useMemo(
     () =>
-      targetAgentId !== null ? Object.freeze({ ...target.params, agentId: targetAgentId }) : null,
-    [target.params, targetAgentId],
+      targetAgentId !== null
+        ? Object.freeze({ ...validatedTarget?.params, agentId: targetAgentId })
+        : null,
+    [validatedTarget?.params, targetAgentId],
   );
 
-  if (!plugin || !contribution || !workspaceExists) {
+  if (!plugin || !contribution || !validatedTarget || !workspaceExists) {
     return <PluginPanelUnavailable />;
   }
   if (!client) {
@@ -106,7 +127,7 @@ function PluginPanelBody({ theme }: { theme: PluginTheme }) {
     const Component = contribution.Component;
     Surface = Component;
     panel = <Component {...props} />;
-  } else if (agentExists && target.context === "agent" && agentParams) {
+  } else if (agentExists && validatedTarget.context === "agent" && agentParams) {
     const props: PluginAgentPanelProps<PluginPanelTargetParams> = {
       // COMPAT(pluginPanelFlatProps): added in v0.13.0, remove after 2027-04-23
       context: "agent",
@@ -119,7 +140,7 @@ function PluginPanelBody({ theme }: { theme: PluginTheme }) {
       navigation,
       workspaceId,
       // COMPAT(pluginPanelFlatProps): added in v0.13.0, remove after 2027-04-23
-      agentId: target.agentId,
+      agentId: validatedTarget.agentId,
     };
     const Component = contribution.Component;
     Surface = Component;
