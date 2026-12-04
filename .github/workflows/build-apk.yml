@@ -26,10 +26,12 @@ jobs:
       - name: Build workspace packages (dependency order)
         run: |
           set -e
+          npm run build --if-present -w @getpaseo/expo-two-way-audio
+          npm run build --if-present -w react-native-enriched-markdown
           npm run build --if-present -w @getpaseo/protocol
           npm run build --if-present -w @getpaseo/relay
-          npm run build --if-present -w @getpaseo/client
           npm run build --if-present -w @getpaseo/highlight
+          npm run build --if-present -w @getpaseo/client
           npm run build --if-present -w @getpaseo/workflows
           npm run build --if-present -w @getpaseo/plugin
       - name: Expo prebuild (android)
