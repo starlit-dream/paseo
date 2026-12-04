@@ -23,15 +23,15 @@ jobs:
           java-version: "17"
       - name: Install JS dependencies
         run: npm ci --no-audit --no-fund
-      - name: Build workspace packages
-        run: >
-          npm run build --if-present
-          --workspace=@getpaseo/highlight
-          --workspace=@getpaseo/protocol
-          --workspace=@getpaseo/relay
-          --workspace=@getpaseo/workflows
-          --workspace=@getpaseo/plugin
-          --workspace=@getpaseo/client
+      - name: Build workspace packages (dependency order)
+        run: |
+          set -e
+          npm run build --if-present -w @getpaseo/protocol
+          npm run build --if-present -w @getpaseo/relay
+          npm run build --if-present -w @getpaseo/client
+          npm run build --if-present -w @getpaseo/highlight
+          npm run build --if-present -w @getpaseo/workflows
+          npm run build --if-present -w @getpaseo/plugin
       - name: Expo prebuild (android)
         working-directory: packages/app
         env:
