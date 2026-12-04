@@ -2191,7 +2191,9 @@ Every panel receives `PluginPanelProps<Params>` with `theme`, `host`, `layout`, 
 `tab.id` is the tab's ID in the [workspace layout](#workspace-layout). It requires Paseo 0.19.0 or
 later.
 
-`tab.setModified(boolean)` marks unsaved work and asks before closing. `tab.state` is opaque
+`tab.setModified(boolean)` marks unsaved work and asks before closing. `tab.setTitle(title)` overrides
+this tab's title while the panel is mounted; pass `null` or `""` to reset to the panel's static
+`title` (use `tab.setTitle?.(title)` when supporting older apps). `tab.state` is opaque
 persisted JSON, initially `undefined`; `tab.setState(value)` replaces it. Each tab owns its state.
 Paseo stores it without interpreting it. Validate it with `useTabState(tab, schema, defaultState)`:
 
@@ -2507,13 +2509,13 @@ for a filename-only selector. At least one extension or filename is required.
 `PluginFilePanelProps` includes the common `theme`, `host`, `layout`, and optional `navigation`
 props described under [Theme and layout](#theme-and-layout), plus:
 
-| Prop          | Type                    | Meaning                                                                                             |
-| ------------- | ----------------------- | --------------------------------------------------------------------------------------------------- |
-| `workspaceId` | `string`                | Workspace containing the file tab.                                                                  |
-| `params`      | `PluginFilePanelParams` | Read-only `path`, `lineStart?`, and `lineEnd?` from the opener.                                     |
-| `revision`    | `number`                | Increments each time params are re-sent to this tab, even for the same line.                        |
-| `file`        | `PluginFile`            | File capability resolved from `params.path`, stable while the tab shows this file.                  |
-| `tab`         | `PluginTab`             | `setModified`, opaque persisted `state`, and `setState`. See [Workspace panels](#workspace-panels). |
+| Prop          | Type                    | Meaning                                                                                                         |
+| ------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `workspaceId` | `string`                | Workspace containing the file tab.                                                                              |
+| `params`      | `PluginFilePanelParams` | Read-only `path`, `lineStart?`, and `lineEnd?` from the opener.                                                 |
+| `revision`    | `number`                | Increments each time params are re-sent to this tab, even for the same line.                                    |
+| `file`        | `PluginFile`            | File capability resolved from `params.path`, stable while the tab shows this file.                              |
+| `tab`         | `PluginTab`             | `setModified`, `setTitle`, opaque persisted `state`, and `setState`. See [Workspace panels](#workspace-panels). |
 
 Paseo mounts your panel once it knows the file exists and its size, without reading it. The
 `file` object is stable, and its stat fields hold the latest version Paseo knows. Read them while
