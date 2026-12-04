@@ -34,6 +34,17 @@ const pluginThemeMapping = (theme: Theme) => ({
 });
 
 const EMPTY_WORKSPACE_PARAMS = {} as const;
+const componentMountKeys = new WeakMap<object, number>();
+let nextComponentMountKey = 1;
+
+function getComponentMountKey(component: object): number {
+  let key = componentMountKeys.get(component);
+  if (key === undefined) {
+    key = nextComponentMountKey++;
+    componentMountKeys.set(component, key);
+  }
+  return key;
+}
 
 function MountedPluginPanel({
   contribution,
@@ -54,7 +65,7 @@ function MountedPluginPanel({
   workspaceId: string;
   revision: number;
 }) {
-  const tab = usePanelTab({ resetKey: contribution.Component });
+  const tab = usePanelTab();
   const agentId = target.context === "agent" ? target.agentId : null;
   const agentParams = useMemo(() => (agentId ? { agentId } : null), [agentId]);
 
@@ -134,6 +145,7 @@ function PluginPanelBody({ theme }: { theme: PluginTheme }) {
     >
       <PluginInstallationProvider plugin={plugin}>
         <MountedPluginPanel
+          key={getComponentMountKey(contribution.Component)}
           contribution={contribution}
           target={target}
           theme={theme}
