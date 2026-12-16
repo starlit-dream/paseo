@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 import { Text, type StyleProp, type TextStyle } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
+import { resolveGlassTextShadow } from "@/styles/glass";
 
 interface ScreenTitleProps {
   children: ReactNode;
@@ -33,5 +34,6 @@ const styles = StyleSheet.create((theme) => ({
       md: "300",
     },
     color: theme.colors.foreground,
+    ...resolveGlassTextShadow(theme.colorScheme),
   },
 }));

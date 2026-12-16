@@ -403,11 +403,107 @@ export function resolveGlassBlurIntensity(blurRadiusDp: number): number {
 }
 
 const BASE_ALPHA_BY_ROLE: Record<GlassSurfaceRole, { light: number; dark: number }> = {
-  control: { light: 0.78, dark: 0.72 },
-  panel: { light: 0.74, dark: 0.7 },
-  dialog: { light: 0.9, dark: 0.86 },
-  sheet: { light: 0.92, dark: 0.88 },
+  control: { light: 0.44, dark: 0.46 },
+  panel: { light: 0.4, dark: 0.44 },
+  dialog: { light: 0.58, dark: 0.62 },
+  sheet: { light: 0.6, dark: 0.64 },
 };
+
+export const GLASS_TINT_ALPHA_MIN = 0.22;
+export const GLASS_TINT_ALPHA_MAX = 0.96;
+/** Extra tint when no live backdrop is available behind the surface. */
+export const GLASS_NO_BACKDROP_ALPHA_BOOST = 0.12;
+
+export const GLASS_EDGE_BAND_MIN_DP = 8;
+export const GLASS_EDGE_BAND_MAX_DP = 18;
+export const GLASS_EDGE_BAND_SMALL_SIDE_RATIO = 0.2;
+export const GLASS_EDGE_BAND_SMALL_SIDE_MIN_DP = 4;
+export const GLASS_EDGE_GRAIN_CELL_DP = 2.4;
+
+export interface GlassEdgeTextureSettings {
+  /** Peak white highlight alpha at the strongest corner (top-left). */
+  highlightAlpha: number;
+  /** Dark inner shadow alpha on the side facing away from the light. */
+  shadowAlpha: number;
+  /** Weak opposite-corner rim highlight alpha (bottom-right). */
+  oppositeAlpha: number;
+  /** Cool dispersion alpha on the light-facing outer rim. */
+  coolAlpha: number;
+  /** Warm dispersion alpha on the opposite outer rim. */
+  warmAlpha: number;
+  /** Maximum white/black grain alpha per cell. */
+  noiseAlpha: number;
+  /** Corner brightness multiplier relative to the straight bevel band. */
+  cornerBoost: number;
+  /** Grain cell size in points (2-3px cell at 1x). */
+  grainCellDp: number;
+  lightIntensity: number;
+  lightOppositeIntensity: number;
+}
+
+const GLASS_EDGE_TEXTURE_BY_SCHEME: Record<
+  "light" | "dark",
+  Omit<GlassEdgeTextureSettings, "lightIntensity" | "lightOppositeIntensity">
+> = {
+  light: {
+    highlightAlpha: 0.36,
+    shadowAlpha: 0.14,
+    oppositeAlpha: 0.1,
+    coolAlpha: 0.07,
+    warmAlpha: 0.05,
+    noiseAlpha: 0.03,
+    cornerBoost: 1.5,
+    grainCellDp: GLASS_EDGE_GRAIN_CELL_DP,
+  },
+  dark: {
+    highlightAlpha: 0.34,
+    shadowAlpha: 0.17,
+    oppositeAlpha: 0.12,
+    coolAlpha: 0.06,
+    warmAlpha: 0.05,
+    noiseAlpha: 0.035,
+    cornerBoost: 1.44,
+    grainCellDp: GLASS_EDGE_GRAIN_CELL_DP,
+  },
+};
+
+export function resolveGlassEdgeTexture(
+  scheme: "light" | "dark",
+  token: GlassTokenSpec,
+): GlassEdgeTextureSettings {
+  return {
+    ...GLASS_EDGE_TEXTURE_BY_SCHEME[scheme],
+    lightIntensity: token.lightIntensity,
+    lightOppositeIntensity: token.lightOppositeIntensity,
+  };
+}
+
+/**
+ * Shrink the bevel band on short surfaces so two bands cannot eat the content
+ * area (for example a 28dp-tall control keeps ~17dp of clear interior).
+ */
+export function resolveGlassEdgeBandWidth(
+  edgeWidthDp: number,
+  width: number,
+  height: number,
+): number {
+  const base = Math.max(GLASS_EDGE_BAND_MIN_DP, Math.min(GLASS_EDGE_BAND_MAX_DP, edgeWidthDp));
+  const shortSide = Math.min(width, height);
+  if (!(shortSide > 0)) return base;
+  return Math.max(
+    GLASS_EDGE_BAND_SMALL_SIDE_MIN_DP,
+    Math.min(base, shortSide * GLASS_EDGE_BAND_SMALL_SIDE_RATIO),
+  );
+}
+
+/** Low-alpha 1px text shadow for copy sitting directly on translucent glass. */
+export function resolveGlassTextShadow(scheme: "light" | "dark") {
+  return {
+    textShadowColor: scheme === "dark" ? "rgba(0, 0, 0, 0.34)" : "rgba(0, 0, 0, 0.14)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 1,
+  };
+}
 
 const ROLE_BLUR_KEY: Record<GlassSurfaceRole, keyof GlassTuning> = {
   control: "blurDp",
@@ -424,10 +520,12 @@ export interface ResolvedGlassAppearance {
   role: GlassSurfaceRole;
   /** Backdrop blur radius in points. Zero means flat translucent fallback. */
   blurRadiusDp: number;
-  /** Bevel/highlight band in points, clamped to the shape radius by the renderer. */
+  /** Bevel/highlight band in points, clamped to 8-18dp before small-surface narrowing. */
   edgeWidthDp: number;
   /** Fallback/tint alpha after the material level's surface alpha drop. */
   tintAlpha: number;
+  /** Resolved SkSL edge-light texture parameters for the active scheme/token. */
+  edgeTexture: GlassEdgeTextureSettings;
   /** Edge highlight strength derived from reflectionLighten + lightIntensity. */
   edgeHighlightOpacity: number;
   /** Bottom inner glow from SoftGlass innerBottom/innerColorWhite. */
@@ -460,11 +558,18 @@ export function resolveGlassAppearance(input: {
     level === "NONE" || levelBlur <= 0
       ? 0
       : Math.max(0.5, Math.round(((levelBlur + tokenBlur) / 2) * 10) / 10);
-  const edgeWidthDp = Math.max(2, Math.min(22, glassPxToDp(token.edgePx)));
+  const edgeWidthDp = Math.max(
+    GLASS_EDGE_BAND_MIN_DP,
+    Math.min(GLASS_EDGE_BAND_MAX_DP, glassPxToDp(token.edgePx)),
+  );
   const baseAlpha = BASE_ALPHA_BY_ROLE[role][input.scheme];
   const drop =
     input.scheme === "light" ? tuning.surfaceAlphaDropLight : tuning.surfaceAlphaDropDark;
-  const tintAlpha = level === "NONE" ? 1 : Math.max(0.3, Math.min(0.96, baseAlpha - drop));
+  const tintAlpha =
+    level === "NONE"
+      ? 1
+      : Math.max(GLASS_TINT_ALPHA_MIN, Math.min(GLASS_TINT_ALPHA_MAX, baseAlpha - drop));
+  const edgeTexture = resolveGlassEdgeTexture(input.scheme, token);
   const edgeHighlightOpacity = tuning.edgeHighlight
     ? Math.max(0.08, Math.min(0.72, (token.lightIntensity * token.reflectionStrength * 0.2) / 2))
     : 0;
@@ -478,6 +583,7 @@ export function resolveGlassAppearance(input: {
     blurRadiusDp,
     edgeWidthDp,
     tintAlpha,
+    edgeTexture,
     edgeHighlightOpacity,
     innerGlowOpacity,
     darker: token.darker,

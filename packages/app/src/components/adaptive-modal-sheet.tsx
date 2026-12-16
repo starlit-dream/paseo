@@ -47,6 +47,7 @@ import {
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { ToolbarButton } from "@/components/ui/pane-content-toolbar";
 import { SoftGlassSurface } from "@/components/ui/soft-glass-surface";
+import { resolveGlassTextShadow } from "@/styles/glass";
 import { useOverlayGlassBlurTarget } from "@/components/ui/glass-blur-target";
 export { AdaptiveTextInput, type AdaptiveTextInputProps } from "@/components/adaptive-text-input";
 
@@ -163,10 +164,12 @@ const styles = StyleSheet.create((theme) => ({
   title: {
     fontSize: theme.fontSize.base,
     fontWeight: theme.fontWeight.medium,
+    ...resolveGlassTextShadow(theme.colorScheme),
   },
   subtitle: {
     color: theme.colors.foregroundMuted,
     fontSize: theme.fontSize.sm,
+    ...resolveGlassTextShadow(theme.colorScheme),
   },
   headerTrailing: {
     flexDirection: "row",
@@ -219,12 +222,14 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: theme.fontSize.base,
     fontWeight: theme.fontWeight.medium,
     color: theme.colors.foreground,
+    ...resolveGlassTextShadow(theme.colorScheme),
   },
   searchInput: {
     flex: 1,
     paddingVertical: theme.spacing[2],
     color: theme.colors.foreground,
     fontSize: theme.fontSize.base,
+    ...resolveGlassTextShadow(theme.colorScheme),
   },
   desktopScrollContainer: {
     // Grows only when the card has an explicit `desktopHeight`; a content-sized

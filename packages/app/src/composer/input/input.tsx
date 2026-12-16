@@ -31,6 +31,7 @@ import Animated from "react-native-reanimated";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { useTranslation } from "react-i18next";
 import type { Theme } from "@/styles/theme";
+import { resolveGlassTextShadow } from "@/styles/glass";
 import {
   controlSizingForLayout,
   TOOLBAR_CONTROL_GAP,
@@ -2532,6 +2533,7 @@ const styles = StyleSheet.create((theme: Theme) => ({
     fontSize: theme.fontSize.sm,
     color: theme.colors.foregroundMuted,
     opacity: 0.5,
+    ...resolveGlassTextShadow(theme.colorScheme),
   },
   unmeasuredFocusHint: { opacity: 0 },
   textInput: {
@@ -2541,6 +2543,7 @@ const styles = StyleSheet.create((theme: Theme) => ({
     color: theme.colors.foreground,
     fontSize: theme.fontSize.content,
     fontWeight: theme.fontWeight.normal,
+    ...resolveGlassTextShadow(theme.colorScheme),
     // No lineHeight on native. React Native applies it as a span over the text, and an
     // empty trailing line is laid out from the font's own metrics on some devices, so
     // the input jumps when the first character lands on a new line. The font's natural
@@ -2560,6 +2563,7 @@ const styles = StyleSheet.create((theme: Theme) => ({
   readOnlyText: {
     minHeight: MIN_INPUT_HEIGHT,
     color: theme.colors.foregroundMuted,
+    ...resolveGlassTextShadow(theme.colorScheme),
   },
   hiddenToolbar: { display: "none" },
   // The row keeps a full touch target's height; its disc-sized controls centre in it.

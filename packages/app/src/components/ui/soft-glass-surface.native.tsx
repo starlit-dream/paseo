@@ -3,9 +3,14 @@ import { Platform, StyleSheet as RNStyleSheet, View } from "react-native";
 import { BlurView, type BlurMethod } from "expo-blur";
 import { withUnistyles } from "react-native-unistyles";
 import { hexColorWithAlpha } from "@/utils/color";
-import { resolveGlassAppearance, resolveGlassBlurIntensity } from "@/styles/glass";
+import {
+  GLASS_NO_BACKDROP_ALPHA_BOOST,
+  resolveGlassAppearance,
+  resolveGlassBlurIntensity,
+} from "@/styles/glass";
 import type { Theme } from "@/styles/theme";
 import { useGlassBlurTarget } from "./glass-blur-target";
+import { GlassEdgeTexture } from "./glass-edge-texture";
 import type { SoftGlassSurfaceProps, SoftGlassThemeProps } from "./soft-glass-surface.types";
 
 export type { SoftGlassSurfaceProps } from "./soft-glass-surface.types";
@@ -86,7 +91,9 @@ const SoftGlassSurfaceBase = memo(function SoftGlassSurfaceBase({
   );
 
   // Without a live backdrop, add opacity so text stays legible over busy content.
-  const tintAlpha = canBackdrop ? appearance.tintAlpha : Math.min(1, appearance.tintAlpha + 0.12);
+  const tintAlpha = canBackdrop
+    ? appearance.tintAlpha
+    : Math.min(1, appearance.tintAlpha + GLASS_NO_BACKDROP_ALPHA_BOOST);
   const tintColor = hexColorWithAlpha(tint, tintAlpha);
   const highlight = hexColorWithAlpha(highlightColor, appearance.edgeHighlightOpacity);
   const glow = hexColorWithAlpha(highlightColor, appearance.innerGlowOpacity);
@@ -119,6 +126,11 @@ const SoftGlassSurfaceBase = memo(function SoftGlassSurfaceBase({
         tintColor={tintColor}
         hairline={hairline}
         edgeHighlight={appearance.edgeHighlight}
+        showEdgeTexture={appearance.glassEffectsEnabled && appearance.edgeHighlight}
+        edgeTexture={appearance.edgeTexture}
+        edgeWidthDp={appearance.edgeWidthDp}
+        radius={radius}
+        corners={corners}
         highlight={highlight}
         glow={glow}
       />
@@ -137,6 +149,11 @@ function GlassEffectLayers({
   tintColor,
   hairline,
   edgeHighlight,
+  showEdgeTexture,
+  edgeTexture,
+  edgeWidthDp,
+  radius,
+  corners,
   highlight,
   glow,
 }: {
@@ -149,6 +166,11 @@ function GlassEffectLayers({
   tintColor: string;
   hairline: string;
   edgeHighlight: boolean;
+  showEdgeTexture: boolean;
+  edgeTexture: ReturnType<typeof resolveGlassAppearance>["edgeTexture"];
+  edgeWidthDp: number;
+  radius: number;
+  corners: SoftGlassSurfaceProps["corners"];
   highlight: string;
   glow: string;
 }) {
@@ -167,6 +189,15 @@ function GlassEffectLayers({
       ) : null}
       {canBackdrop ? (
         <View pointerEvents="none" style={[styles.fill, { backgroundColor: tintColor }]} />
+      ) : null}
+      {showEdgeTexture ? (
+        <GlassEdgeTexture
+          radius={radius}
+          corners={corners}
+          edgeWidthDp={edgeWidthDp}
+          scheme={scheme}
+          settings={edgeTexture}
+        />
       ) : null}
       <View
         pointerEvents="none"

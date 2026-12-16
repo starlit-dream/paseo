@@ -22,6 +22,7 @@ import { WindowChromeSafeArea } from "@/utils/desktop-window";
 import type { ShortcutKey } from "@/utils/format-shortcut";
 import { useTopBand } from "@/window-layout";
 import { SoftGlassSurface } from "@/components/ui/soft-glass-surface";
+import { resolveGlassTextShadow } from "@/styles/glass";
 
 const ThemedArrowLeft = withUnistyles(ArrowLeft);
 
@@ -209,6 +210,7 @@ const styles = StyleSheet.create((theme) => ({
     fontWeight: theme.fontWeight.medium,
     color: theme.colors.foreground,
     textAlign: "left",
+    ...resolveGlassTextShadow(theme.colorScheme),
   },
   // A title without a subtitle has the header to itself, so it reads one step larger.
   singleLineTitle: {
@@ -216,6 +218,7 @@ const styles = StyleSheet.create((theme) => ({
     fontWeight: theme.fontWeight.medium,
     color: theme.colors.foreground,
     textAlign: "left",
+    ...resolveGlassTextShadow(theme.colorScheme),
   },
   titleSkeleton: {
     width: 140,
