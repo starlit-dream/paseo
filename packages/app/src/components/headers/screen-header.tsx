@@ -12,6 +12,7 @@ import {
 } from "@/constants/layout";
 import { WindowChromeSafeArea } from "@/utils/desktop-window";
 import { TitlebarDragRegion } from "@/components/desktop/titlebar-drag-region";
+import { SoftGlassSurface } from "@/components/ui/soft-glass-surface";
 
 interface ScreenHeaderProps {
   left?: ReactNode;
@@ -51,6 +52,12 @@ export function ScreenHeader({
 
   return (
     <ComposerDockBackground style={styles.header} testID="composer-dock-header">
+      <SoftGlassSurface
+        pointerEvents="none"
+        role="control"
+        radius={0}
+        style={StyleSheet.absoluteFill}
+      />
       <View style={innerStyle}>
         <WindowChromeSafeArea
           placement="inline"
@@ -69,7 +76,7 @@ export function ScreenHeader({
 
 const styles = StyleSheet.create((theme) => ({
   header: {
-    backgroundColor: theme.colors.surface0,
+    backgroundColor: "transparent",
   },
   inner: {},
   row: {

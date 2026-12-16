@@ -1,7 +1,16 @@
 import { useCallback, useMemo, type ReactNode } from "react";
-import { Pressable, Text, View, type PressableStateCallbackType } from "react-native";
+import {
+  Pressable,
+  StyleSheet as RNStyleSheet,
+  Text,
+  View,
+  type PressableStateCallbackType,
+} from "react-native";
 import type { StyleProp, TextStyle, ViewStyle } from "react-native";
+import Animated from "react-native-reanimated";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
+import { usePressScale } from "@/hooks/use-press-scale";
+import { MOTION } from "@/styles/motion";
 import {
   createControlGeometry,
   controlIconSize,
@@ -75,7 +84,7 @@ export function SegmentedControl<T extends string>({
   const iconSize = controlIconSize[size];
 
   const containerStyle = useMemo(
-    () => [styles.container, containerSizeStyle, wrap && styles.containerWrap, style],
+    () => [styles.container, containerSizeStyle, styles.track, wrap && styles.containerWrap, style],
     [containerSizeStyle, style, wrap],
   );
 
@@ -133,6 +142,7 @@ function SegmentItem<T extends string>({
       onValueChange(option.value);
     }
   }, [option.disabled, option.value, currentValue, onValueChange]);
+  const pressMotion = usePressScale(MOTION.scale.compactPress);
   const pressableStyle = useCallback(
     ({ hovered, pressed }: PressableStateCallbackType & { hovered?: boolean }) => [
       styles.segment,
@@ -157,20 +167,24 @@ function SegmentItem<T extends string>({
       disabled={option.disabled}
       testID={option.testID}
       onPress={handlePress}
+      onPressIn={pressMotion.onPressIn}
+      onPressOut={pressMotion.onPressOut}
       style={pressableStyle}
     >
-      {option.icon ? (
-        <ThemedSegmentIcon
-          icon={option.icon}
-          iconSize={iconSize}
-          uniProps={isSelected ? selectedIconMapping : mutedIconMapping}
-        />
-      ) : null}
-      {hideLabels ? null : (
-        <Text style={labelStyle} numberOfLines={1}>
-          {option.label}
-        </Text>
-      )}
+      <Animated.View style={[segmentContentStatic.content, pressMotion.animatedStyle]}>
+        {option.icon ? (
+          <ThemedSegmentIcon
+            icon={option.icon}
+            iconSize={iconSize}
+            uniProps={isSelected ? selectedIconMapping : mutedIconMapping}
+          />
+        ) : null}
+        {hideLabels ? null : (
+          <Text style={labelStyle} numberOfLines={1}>
+            {option.label}
+          </Text>
+        )}
+      </Animated.View>
     </Pressable>
   );
   if (!option.tooltip) return segment;
@@ -184,6 +198,15 @@ function SegmentItem<T extends string>({
   );
 }
 
+const segmentContentStatic = RNStyleSheet.create({
+  content: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+  },
+});
+
 const styles = StyleSheet.create((theme) => {
   const geometry = createControlGeometry(theme);
 
@@ -192,7 +215,12 @@ const styles = StyleSheet.create((theme) => {
       flexDirection: "row",
       alignItems: "center",
       backgroundColor: "transparent",
-      gap: theme.spacing[1],
+      gap: theme.spacing[0.5],
+    },
+    track: {
+      padding: 2,
+      backgroundColor: theme.colors.surface2,
+      borderRadius: theme.borderRadius.full,
     },
     containerWrap: {
       flexWrap: "wrap",
@@ -209,6 +237,8 @@ const styles = StyleSheet.create((theme) => {
       justifyContent: "center",
       flexShrink: 0,
       gap: theme.spacing[1],
+      borderWidth: theme.borderWidth[1],
+      borderColor: "transparent",
     },
     segmentSm: {
       ...geometry.segmentedSegmentSm,
@@ -224,6 +254,12 @@ const styles = StyleSheet.create((theme) => {
     },
     segmentSelected: {
       backgroundColor: theme.colors.surface3,
+      borderColor: theme.colors.borderAccent,
+      shadowColor: "rgba(0, 0, 0, 0.14)",
+      shadowOffset: { width: 0, height: 1 },
+      shadowRadius: 4,
+      shadowOpacity: 0.5,
+      elevation: 1,
     },
     segmentHover: {
       backgroundColor: theme.colors.surface2,
@@ -250,6 +286,7 @@ const styles = StyleSheet.create((theme) => {
     },
     labelSelected: {
       color: theme.colors.foreground,
+      fontWeight: theme.fontWeight.medium,
     },
     tooltipText: {
       fontSize: theme.fontSize.base,

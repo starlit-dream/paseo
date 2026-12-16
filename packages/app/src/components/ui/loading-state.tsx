@@ -1,4 +1,4 @@
-import { View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import type { Theme } from "@/styles/theme";
@@ -21,13 +21,13 @@ export function LoadingState({
   testID?: string;
 }) {
   return (
-    <View style={styles.container} testID={testID}>
+    <Animated.View entering={FadeIn.duration(160)} style={styles.container} testID={testID}>
       <ThemedLoadingSpinner
         size="small"
         uniProps={foregroundMutedColorMapping}
         accessibilityLabel={accessibilityLabel}
       />
-    </View>
+    </Animated.View>
   );
 }
 

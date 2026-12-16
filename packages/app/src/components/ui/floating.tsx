@@ -9,14 +9,32 @@ import {
 } from "react-native";
 import Animated from "react-native-reanimated";
 import { inlineUnistylesStyle } from "@/styles/unistyles-inline-style";
+import { SoftGlassSurface } from "@/components/ui/soft-glass-surface";
+import type { GlassMaterialLevel, GlassSurfaceRole, GlassTokenName } from "@/styles/glass";
 
 export interface FloatingSurfaceProps extends Omit<ComponentProps<typeof Animated.View>, "style"> {
   frameStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
+  /** Paint a reusable SoftGlass backdrop under the floating content. */
+  glass?: boolean;
+  glassToken?: GlassTokenName;
+  glassLevel?: GlassMaterialLevel;
+  glassRole?: GlassSurfaceRole;
+  glassRadius?: number;
 }
 
 export const FloatingSurface = forwardRef<View, FloatingSurfaceProps>(function FloatingSurface(
-  { frameStyle, style, ...props },
+  {
+    frameStyle,
+    style,
+    glass = false,
+    glassToken,
+    glassLevel,
+    glassRole = "panel",
+    glassRadius = 20,
+    children,
+    ...props
+  },
   ref,
 ): ReactElement {
   const inlineFrameStyle = useMemo(() => {
@@ -27,8 +45,24 @@ export const FloatingSurface = forwardRef<View, FloatingSurfaceProps>(function F
     () => appendStyle(style, inlineFrameStyle),
     [inlineFrameStyle, style],
   );
-  return <Animated.View {...props} ref={ref} style={surfaceStyle} />;
+  return (
+    <Animated.View {...props} ref={ref} style={surfaceStyle}>
+      {glass ? (
+        <SoftGlassSurface
+          pointerEvents="none"
+          token={glassToken}
+          level={glassLevel}
+          role={glassRole}
+          radius={glassRadius}
+          style={softGlassFill}
+        />
+      ) : null}
+      {children as ReactNode}
+    </Animated.View>
+  );
 });
+
+const softGlassFill = { position: "absolute" as const, top: 0, right: 0, bottom: 0, left: 0 };
 
 export interface FloatingScrollViewProps {
   bounces?: boolean;

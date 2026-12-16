@@ -295,7 +295,7 @@ const formInputStyles = StyleSheet.create((theme) => {
 
   return {
     chrome: {
-      backgroundColor: theme.colors.surface2,
+      backgroundColor: theme.colors.surfaceContainerHigh,
     },
     chromeWithLeading: {
       flexDirection: "row",
@@ -304,9 +304,11 @@ const formInputStyles = StyleSheet.create((theme) => {
     },
     chromeSm: {
       ...geometry.fieldControlSm,
+      borderRadius: theme.borderRadius.lg,
     },
     chromeMd: {
       ...geometry.fieldControlMd,
+      borderRadius: theme.borderRadius.lg,
     },
     chromeMultilineSm: {
       paddingVertical: theme.spacing[2],

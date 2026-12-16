@@ -2,6 +2,8 @@ import { Platform, type ViewStyle } from "react-native";
 import { isWeb } from "@/constants/platform";
 import { darkHighlightColors, lightHighlightColors } from "@getpaseo/highlight";
 import { deriveSurfaceStates, deriveTreeGuide } from "./derive-colors";
+import { DEFAULT_GLASS_TOKEN_BY_ROLE, type GlassMaterialLevel, type GlassTokenName } from "./glass";
+import { MOTION } from "./motion";
 
 export const baseColors = {
   // Base colors
@@ -295,6 +297,27 @@ export function buildLightSemanticColors(tint: LightThemeConfig) {
     destructiveForeground: tint.surface0,
     success: tint.accent,
 
+    // miuix color-role aliases, derived from the same theme surfaces so every
+    // built-in and plugin palette keeps its contrast invariants.
+    surfaceContainer: tint.surface1,
+    surfaceContainerHigh: tint.surface2,
+    surfaceContainerHighest: tint.surface3,
+    onSurface: tint.foreground,
+    onSurfaceSecondary: tint.foregroundMuted,
+    onSurfaceVariantSummary: tint.foregroundMuted,
+    onSurfaceVariantActions: tint.foregroundExtraMuted,
+    outline: tint.border,
+    dividerLine: tint.border,
+    windowDimming: "rgba(0, 0, 0, 0.3)",
+    primaryContainer: tint.accent,
+    onPrimaryContainer: tint.accentForeground ?? tint.surface0,
+    secondaryContainer: tint.surface3,
+    onSecondaryContainer: tint.foreground,
+    error: tint.destructive,
+    onError: tint.surface0,
+    errorContainer: lightStatusTints.statusDangerTint,
+    onErrorContainer: lightStatusColors.statusDanger,
+
     background: tint.surface0,
     popover: tint.surface0,
     popoverForeground: tint.foreground,
@@ -405,7 +428,7 @@ export function buildDarkSemanticColors(tint: DarkThemeConfig) {
     surfaceSidebarSelected: tint.surfaceSidebarSelected ?? sidebarStates.selected,
     foregroundSidebarHover: tint.foregroundSidebarHover ?? tint.foregroundExtraMuted,
     foregroundSidebarSelected: tint.foregroundSidebarSelected ?? tint.foregroundExtraMuted,
-    treeGuide: deriveTreeGuide(tint.surfaceSidebar, foreground, "dark"),
+    treeGuide: deriveTreeGuide(tint.surfaceSidebar, tint.foreground ?? foreground, "dark"),
     surfaceWorkspace: tint.surface1,
     interactionHighlight: "rgba(255, 255, 255, 0.08)",
 
@@ -423,6 +446,27 @@ export function buildDarkSemanticColors(tint: DarkThemeConfig) {
     destructive: tint.destructive,
     destructiveForeground: "#ffffff",
     success: tint.accent,
+
+    // miuix color-role aliases, derived from the same theme surfaces so every
+    // built-in and plugin palette keeps its contrast invariants.
+    surfaceContainer: tint.surface1,
+    surfaceContainerHigh: tint.surface2,
+    surfaceContainerHighest: tint.surface3,
+    onSurface: foreground,
+    onSurfaceSecondary: tint.foregroundMuted,
+    onSurfaceVariantSummary: tint.foregroundMuted,
+    onSurfaceVariantActions: tint.foregroundExtraMuted,
+    outline: tint.border,
+    dividerLine: tint.border,
+    windowDimming: "rgba(0, 0, 0, 0.6)",
+    primaryContainer: tint.accent,
+    onPrimaryContainer: tint.accentForeground ?? "#ffffff",
+    secondaryContainer: tint.surface3,
+    onSecondaryContainer: foreground,
+    error: tint.destructive,
+    onError: "#ffffff",
+    errorContainer: darkStatusTints.statusDangerTint,
+    onErrorContainer: darkStatusColors.statusDanger,
 
     // Legacy aliases (for gradual migration)
     background: tint.surface0,
@@ -587,6 +631,36 @@ export const LINE_HEIGHT = {
   diff: 22,
 } as const;
 
+/**
+ * miuix TextStyles tiers mapped onto Paseo's scalable font ramp. The keys are
+ * semantic roles; sizes are derived from the live `fontSize` tokens at build
+ * and appearance-apply time, so Interface size still scales the whole ramp.
+ */
+export function buildTypography(fontSize: Record<keyof typeof FONT_SIZE, number>) {
+  const line = (size: number, ratio = 1.35) => Math.round(size * ratio);
+  return {
+    title1: { fontSize: fontSize["4xl"], lineHeight: line(fontSize["4xl"], 1.2) },
+    title2: { fontSize: fontSize["3xl"], lineHeight: line(fontSize["3xl"], 1.25) },
+    title3: { fontSize: fontSize["2xl"], lineHeight: line(fontSize["2xl"], 1.3) },
+    title4: { fontSize: fontSize.xl, lineHeight: line(fontSize.xl, 1.3) },
+    headline: { fontSize: fontSize.lg, lineHeight: line(fontSize.lg, 1.35) },
+    body: { fontSize: fontSize.content, lineHeight: line(fontSize.content, 1.45) },
+    body2: { fontSize: fontSize.base, lineHeight: line(fontSize.base, 1.4) },
+    button: {
+      fontSize: fontSize.base,
+      lineHeight: line(fontSize.base, 1.35),
+      fontWeight: FONT_WEIGHT.medium,
+    },
+    subtitle: {
+      fontSize: fontSize.base,
+      lineHeight: line(fontSize.base, 1.35),
+      fontWeight: FONT_WEIGHT.medium,
+    },
+    footnote1: { fontSize: fontSize.sm, lineHeight: line(fontSize.sm, 1.4) },
+    footnote2: { fontSize: fontSize.code, lineHeight: line(fontSize.code, 1.35) },
+  };
+}
+
 export const ICON_SIZE = {
   xs: 12,
   sm: 14,
@@ -605,13 +679,45 @@ export const FONT_WEIGHT = {
 
 export const BORDER_RADIUS = {
   none: 0,
-  sm: 2,
-  base: 4,
-  md: 6,
-  lg: 8,
-  xl: 12,
-  "2xl": 16,
+  sm: 4,
+  base: 8,
+  md: 10,
+  lg: 16,
+  xl: 20,
+  "2xl": 26,
   full: 9999,
+} as const;
+
+/** Continuous-corner (squircle) radii. Geometry lives in styles/squircle.ts. */
+export const SQUIRCLE_RADIUS = {
+  sm: 10,
+  base: 14,
+  md: 18,
+  lg: 22,
+  xl: 26,
+  "2xl": 30,
+  pill: 9999,
+} as const;
+
+/** miuix spacing/density rhythm mapped onto the 4pt scale already in use. */
+export const DENSITY = {
+  row: {
+    cardPaddingVertical: 16,
+    cardPaddingHorizontal: 16,
+    nestedPaddingVertical: 8,
+    menuItemMinHeight: 44,
+    menuPaddingVertical: 8,
+  },
+  panel: {
+    padding: 16,
+    gap: 12,
+    cornerRadius: SQUIRCLE_RADIUS.xl,
+  },
+  control: {
+    touchHeight: 44,
+    pointerHeight: 32,
+    pillRadius: BORDER_RADIUS.full,
+  },
 } as const;
 
 export const BORDER_WIDTH = {
@@ -661,28 +767,46 @@ export function themeContentMaxWidth(
 // literal types.
 interface CommonTheme {
   spacing: typeof SPACING;
+  density: typeof DENSITY;
   fontSize: Record<keyof typeof FONT_SIZE, number>;
+  typography: ReturnType<typeof buildTypography>;
   fontFamily: { ui: string; mono: string };
   lineHeight: Record<keyof typeof LINE_HEIGHT, number>;
   contentMaxWidth: ReturnType<typeof themeContentMaxWidth>;
   iconSize: typeof ICON_SIZE;
   fontWeight: typeof FONT_WEIGHT;
   borderRadius: typeof BORDER_RADIUS;
+  squircleRadius: typeof SQUIRCLE_RADIUS;
+  squircleExtension: number;
   borderWidth: typeof BORDER_WIDTH;
   opacity: typeof OPACITY;
+  motion: typeof MOTION;
+  glass: {
+    defaultLevel: GlassMaterialLevel;
+    tokenByRole: Record<"control" | "panel" | "dialog" | "sheet", GlassTokenName>;
+  };
 }
 
 const commonTheme: CommonTheme = {
   spacing: SPACING,
+  density: DENSITY,
   fontSize: FONT_SIZE,
+  typography: buildTypography(FONT_SIZE),
   fontFamily: { ui: DEFAULT_UI_FONT_STACK, mono: DEFAULT_MONO_FONT_STACK },
   lineHeight: LINE_HEIGHT,
   contentMaxWidth: themeContentMaxWidth(DEFAULT_CONTENT_MAX_WIDTH),
   iconSize: ICON_SIZE,
   fontWeight: FONT_WEIGHT,
   borderRadius: BORDER_RADIUS,
+  squircleRadius: SQUIRCLE_RADIUS,
+  squircleExtension: 1.1,
   borderWidth: BORDER_WIDTH,
   opacity: OPACITY,
+  motion: MOTION,
+  glass: {
+    defaultLevel: "SOFT",
+    tokenByRole: DEFAULT_GLASS_TOKEN_BY_ROLE,
+  },
 };
 
 const darkShadow = {

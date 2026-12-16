@@ -173,13 +173,15 @@ const styles = StyleSheet.create((theme) => {
     },
     switchTrack: {
       justifyContent: "center",
+      borderWidth: theme.borderWidth[1],
+      borderColor: theme.colors.borderAccent,
     },
     thumb: {
-      shadowColor: "rgba(0, 0, 0, 0.25)",
-      shadowOffset: { width: 0, height: 1 },
-      shadowRadius: 2,
+      shadowColor: "rgba(0, 0, 0, 0.28)",
+      shadowOffset: { width: 0, height: 2 },
+      shadowRadius: 4,
       shadowOpacity: 1,
-      elevation: 2,
+      elevation: 3,
     },
     disabled: {
       opacity: theme.opacity[50],

@@ -1,6 +1,7 @@
 import { UnistylesRuntime } from "react-native-unistyles";
 import { resolveSyntaxColors, type SyntaxThemeId } from "@getpaseo/highlight";
 import {
+  buildTypography,
   DEFAULT_UI_FONT_STACK,
   DEFAULT_MONO_FONT_STACK,
   FONT_SIZE,
@@ -83,11 +84,13 @@ export function applyAppearance(input: AppearanceInput): void {
         input.codeFontSize,
       );
       const lineHeight = { ...t.lineHeight, diff: diffLineHeight };
+      const typography = buildTypography(fontSize);
       if (t.colorScheme === "light") {
         return {
           ...t,
           fontFamily,
           fontSize,
+          typography,
           lineHeight,
           contentMaxWidth,
           colors: { ...t.colors, syntax: resolveSyntaxColors(input.syntaxTheme, t.colorScheme) },
@@ -97,6 +100,7 @@ export function applyAppearance(input: AppearanceInput): void {
         ...t,
         fontFamily,
         fontSize,
+        typography,
         lineHeight,
         contentMaxWidth,
         colors: { ...t.colors, syntax: resolveSyntaxColors(input.syntaxTheme, t.colorScheme) },

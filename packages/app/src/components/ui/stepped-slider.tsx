@@ -287,7 +287,9 @@ const styles = StyleSheet.create((theme) => ({
   capsule: {
     height: TRACK_HEIGHT,
     borderRadius: TRACK_HEIGHT / 2,
-    backgroundColor: theme.colors.surface3,
+    backgroundColor: theme.colors.surface2,
+    borderWidth: theme.borderWidth[1],
+    borderColor: theme.colors.border,
     overflow: "hidden",
     paddingHorizontal: TRAVEL_EDGE,
   },
@@ -319,7 +321,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   dotFilled: {
     backgroundColor: theme.colors.accentForeground,
-    opacity: 0.5,
+    opacity: 0.72,
   },
   dotIdle: {
     backgroundColor: theme.colors.foregroundExtraMuted,
@@ -332,11 +334,13 @@ const styles = StyleSheet.create((theme) => ({
     borderRadius: THUMB_RADIUS,
     marginLeft: -THUMB_RADIUS,
     backgroundColor: theme.colors.palette.white,
-    shadowColor: "rgba(0, 0, 0, 0.25)",
-    shadowOffset: { width: 0, height: 1 },
-    shadowRadius: 2,
+    borderWidth: theme.borderWidth[1],
+    borderColor: theme.colors.borderAccent,
+    shadowColor: "rgba(0, 0, 0, 0.28)",
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 5,
     shadowOpacity: 1,
-    elevation: 2,
+    elevation: 3,
   },
   hitRow: {
     position: "absolute",

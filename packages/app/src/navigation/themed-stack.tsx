@@ -9,6 +9,8 @@ import {
 } from "react";
 import { withUnistyles } from "react-native-unistyles";
 import { AppearanceStyleBoundary } from "@/components/appearance-style-boundary";
+import { isWeb } from "@/constants/platform";
+import { MOTION } from "@/styles/motion";
 
 type NativeStackNavigationOptions = Exclude<
   NonNullable<ComponentProps<typeof Stack>["screenOptions"]>,
@@ -41,6 +43,10 @@ function ThemedStackBase({
   const themedScreenOptions = useMemo<NativeStackNavigationOptions>(
     () => ({
       ...screenOptions,
+      // miuix dialog/panel motion: a quick decelerating push on native, no
+      // synthetic animation on web where the browser handles navigation state.
+      animation: screenOptions?.animation ?? (isWeb ? "none" : "slide_from_right"),
+      animationDuration: screenOptions?.animationDuration ?? MOTION.duration.dialog,
       contentStyle: [{ backgroundColor }, screenOptions?.contentStyle],
     }),
     [backgroundColor, screenOptions],

@@ -15,7 +15,8 @@ export const settingsStyles = StyleSheet.create((theme) => ({
   sectionHeaderTitle: {
     color: theme.colors.foregroundMuted,
     fontSize: theme.fontSize.sm,
-    fontWeight: theme.fontWeight.normal,
+    fontWeight: theme.fontWeight.medium,
+    letterSpacing: 0.2,
   },
   sectionHeaderLink: {
     alignItems: "center",
@@ -23,11 +24,12 @@ export const settingsStyles = StyleSheet.create((theme) => ({
     gap: theme.spacing[1],
   },
   card: {
-    backgroundColor: theme.colors.surface1,
-    borderRadius: theme.borderRadius.lg,
+    backgroundColor: theme.colors.surfaceContainer,
+    borderRadius: theme.borderRadius.xl,
     borderWidth: 1,
     borderColor: theme.colors.border,
     overflow: "hidden",
+    ...theme.shadow.sm,
   },
   row: {
     flexDirection: "row",
@@ -49,6 +51,7 @@ export const settingsStyles = StyleSheet.create((theme) => ({
   rowTitle: {
     color: theme.colors.foreground,
     fontSize: theme.fontSize.base,
+    lineHeight: theme.typography.body2.lineHeight,
   },
   rowHint: {
     color: theme.colors.foregroundMuted,

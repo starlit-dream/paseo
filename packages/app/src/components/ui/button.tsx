@@ -11,7 +11,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, StyleSheet as RNStyleSheet, View } from "react-native";
 import type {
   PressableProps,
   PressableStateCallbackType,
@@ -19,7 +19,9 @@ import type {
   TextStyle,
   ViewStyle,
 } from "react-native";
+import Animated from "react-native-reanimated";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
+import { usePressScale } from "@/hooks/use-press-scale";
 import {
   controlIconSize,
   createControlGeometry,
@@ -73,6 +75,16 @@ function ButtonIcon({ loading, leftIcon, iconSize, iconColor }: ButtonIconProps)
   );
 }
 
+const pressContentStatic = RNStyleSheet.create({
+  content: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    flexShrink: 1,
+  },
+});
+
 const ThemedButtonIcon = withUnistyles(ButtonIcon);
 
 const foregroundIconMapping = (theme: Theme) => ({ iconColor: theme.colors.foreground });
@@ -95,9 +107,14 @@ const styles = StyleSheet.create((theme) => {
       alignItems: "center",
       justifyContent: "center",
       gap: theme.spacing[2],
-      borderRadius: theme.borderRadius.lg,
+      borderRadius: theme.borderRadius.full,
       borderWidth: 1,
       borderColor: "transparent",
+      shadowColor: "rgba(0, 0, 0, 0.16)",
+      shadowOffset: { width: 0, height: 2 },
+      shadowRadius: 8,
+      shadowOpacity: 0.35,
+      elevation: 1,
     },
     md: {
       ...geometry.buttonMd,
@@ -109,11 +126,11 @@ const styles = StyleSheet.create((theme) => {
     iconOnlyMd: geometry.buttonIconOnlyMd,
     default: {
       backgroundColor: theme.colors.accent,
-      borderColor: theme.colors.accent,
+      borderColor: theme.colors.accentBright,
     },
     secondary: {
       backgroundColor: theme.colors.surface3,
-      borderColor: theme.colors.surface3,
+      borderColor: theme.colors.borderAccent,
     },
     outline: {
       backgroundColor: "transparent",
@@ -169,6 +186,8 @@ export function Button({
   loading = false,
   accessibilityRole,
   accessibilityState: accessibilityStateProp,
+  onPressIn,
+  onPressOut,
   ...props
 }: PropsWithChildren<
   Omit<PressableProps, "style"> & {
@@ -208,6 +227,21 @@ export function Button({
 
   const handleHoverIn = useCallback(() => setHovered(true), []);
   const handleHoverOut = useCallback(() => setHovered(false), []);
+  const pressMotion = usePressScale();
+  const handlePressIn = useCallback<NonNullable<PressableProps["onPressIn"]>>(
+    (event) => {
+      pressMotion.onPressIn();
+      onPressIn?.(event);
+    },
+    [onPressIn, pressMotion],
+  );
+  const handlePressOut = useCallback<NonNullable<PressableProps["onPressOut"]>>(
+    (event) => {
+      pressMotion.onPressOut();
+      onPressOut?.(event);
+    },
+    [onPressOut, pressMotion],
+  );
 
   const pressableStyle = useCallback(
     ({ pressed }: PressableStateCallbackType): StyleProp<ViewStyle> => [
@@ -261,20 +295,24 @@ export function Button({
       disabled={isDisabled}
       onHoverIn={handleHoverIn}
       onHoverOut={handleHoverOut}
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
       style={pressableStyle}
     >
-      <ThemedButtonIcon
-        loading={loading}
-        leftIcon={leftIcon}
-        iconSize={controlIconSize[size]}
-        uniProps={resolveIconMapping()}
-      />
-      {children != null ? (
-        <Text numberOfLines={numberOfLines} style={resolvedTextStyle}>
-          {children}
-        </Text>
-      ) : null}
-      {trailing}
+      <Animated.View style={[pressContentStatic.content, pressMotion.animatedStyle]}>
+        <ThemedButtonIcon
+          loading={loading}
+          leftIcon={leftIcon}
+          iconSize={controlIconSize[size]}
+          uniProps={resolveIconMapping()}
+        />
+        {children != null ? (
+          <Text numberOfLines={numberOfLines} style={resolvedTextStyle}>
+            {children}
+          </Text>
+        ) : null}
+        {trailing}
+      </Animated.View>
     </Pressable>
   );
 }

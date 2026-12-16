@@ -3,6 +3,7 @@ import { View, type ViewProps } from "react-native";
 import { Maximize2, Minimize2 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { SoftGlassSurface } from "@/components/ui/soft-glass-surface";
 import { ComposerFullscreenBody, ComposerFullscreenFooter } from "@/composer/dock";
 import { useComposerKeyboardScope } from "@/composer/keyboard-scope";
 import { isWeb } from "@/constants/platform";
@@ -110,6 +111,15 @@ export function ComposerInputPresentation({
           style={fullscreen ? styles.fullscreenInputWrapper : inputWrapperStyle}
           pointerEvents={inputPointerEvents}
         >
+          {fullscreen ? null : (
+            <SoftGlassSurface
+              pointerEvents="none"
+              role="panel"
+              token="COMMON_MEDIUM_THIN_LOW"
+              radius={controlSizing === "touch" ? 26 : 16}
+              style={glassFill}
+            />
+          )}
           {fullscreen ? null : attachmentSlot}
           <View style={fullscreen ? styles.fullscreenTextSurface : styles.inlineTextSurface}>
             {surface}
@@ -142,6 +152,14 @@ export function ComposerInputPresentation({
     </View>
   );
 }
+
+const glassFill = {
+  position: "absolute" as const,
+  top: 0,
+  right: 0,
+  bottom: 0,
+  left: 0,
+};
 
 const styles = StyleSheet.create((theme) => ({
   inline: { flexShrink: 1, position: "relative" },

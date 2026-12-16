@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { View } from "react-native";
+import Animated, { FadeInDown, FadeOut } from "react-native-reanimated";
 import { isWeb } from "@/constants/platform";
+import { MOTION } from "@/styles/motion";
 import { SettingsRowChildren } from "./row-children";
 import { SettingsRowHeader, type SettingsRowHintStatus } from "./row-header";
 
@@ -69,7 +71,14 @@ export function SettingsCollapsibleRow({
         webAccessibilityProps={webExpandedProps}
         testID={testID ? `${testID}-toggle` : undefined}
       />
-      {expanded ? <SettingsRowChildren>{children}</SettingsRowChildren> : null}
+      {expanded ? (
+        <Animated.View
+          entering={FadeInDown.duration(MOTION.duration.medium)}
+          exiting={FadeOut.duration(MOTION.duration.exit)}
+        >
+          <SettingsRowChildren>{children}</SettingsRowChildren>
+        </Animated.View>
+      ) : null}
     </View>
   );
 }

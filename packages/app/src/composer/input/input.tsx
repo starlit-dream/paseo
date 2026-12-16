@@ -2465,7 +2465,7 @@ const styles = StyleSheet.create((theme: Theme) => ({
     flexShrink: 1,
     flexDirection: "column",
     gap: theme.spacing[3],
-    backgroundColor: theme.colors.surface1,
+    backgroundColor: "transparent",
     borderWidth: theme.borderWidth[1],
     borderColor: theme.colors.borderAccent,
     borderRadius: COMPOSER_CORNER_RADIUS,
@@ -2474,9 +2474,9 @@ const styles = StyleSheet.create((theme: Theme) => ({
     paddingHorizontal: COMPOSER_PADDING_HORIZONTAL,
     ...(isWeb
       ? {
-          transitionProperty: "border-color",
+          transitionProperty: "border-color, transform",
           transitionDuration: "200ms",
-          transitionTimingFunction: "ease-in-out",
+          transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
         }
       : {}),
   },

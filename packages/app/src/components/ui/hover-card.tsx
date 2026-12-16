@@ -406,6 +406,8 @@ function HoverCardSurface({
     >
       <FloatingSurface
         ref={contentRef}
+        glass
+        glassRadius={22}
         entering={FadeIn.duration(80)}
         exiting={FadeOut.duration(80)}
         collapsable={false}
@@ -432,9 +434,7 @@ const styles = StyleSheet.create((theme) => ({
     zIndex: 1000,
   },
   surface: {
-    backgroundColor: theme.colors.popover,
-    borderWidth: theme.borderWidth[1],
-    borderColor: theme.colors.borderAccent,
+    backgroundColor: "transparent",
     borderRadius: theme.borderRadius.xl,
     ...theme.shadow.md,
     zIndex: 1000,

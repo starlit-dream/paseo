@@ -369,6 +369,8 @@ export function AnchoredSurface({
       <View pointerEvents="box-none" style={frame.holder}>
         <FloatingSurface
           key={surfaceKey}
+          glass
+          glassRadius={20}
           collapsable={false}
           tabIndex={-1}
           nativeID={surfaceNativeID}
@@ -499,10 +501,8 @@ const styles = StyleSheet.create((theme) => ({
     left: 0,
   },
   content: {
-    backgroundColor: theme.colors.surface1,
-    borderWidth: 1,
-    borderColor: theme.colors.borderAccent,
-    borderRadius: theme.borderRadius.lg,
+    backgroundColor: "transparent",
+    borderRadius: theme.borderRadius.xl,
     overflow: "hidden",
     ...theme.shadow.md,
   },

@@ -21,6 +21,7 @@ import {
 import { WindowChromeSafeArea } from "@/utils/desktop-window";
 import type { ShortcutKey } from "@/utils/format-shortcut";
 import { useTopBand } from "@/window-layout";
+import { SoftGlassSurface } from "@/components/ui/soft-glass-surface";
 
 const ThemedArrowLeft = withUnistyles(ArrowLeft);
 
@@ -86,6 +87,12 @@ export function CompactHeader({
               inDesktopTitlebar && styles.desktopTitlebarDividerSpace,
             ]}
           >
+            <SoftGlassSurface
+              pointerEvents="none"
+              role="control"
+              radius={usesTitlebarHeight ? 18 : 26}
+              style={StyleSheet.absoluteFill}
+            />
             <View style={styles.island}>
               {navigation === "menu" ? <SidebarMenuToggle /> : <BackButton onBack={onBack} />}
             </View>
@@ -170,12 +177,18 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing[2],
+    paddingHorizontal: theme.spacing[2],
+    borderRadius: 26,
+    overflow: "hidden",
   },
   titlebarRow: {
     height: HEADER_INNER_HEIGHT,
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing[2],
+    paddingHorizontal: theme.spacing[2],
+    borderRadius: 18,
+    overflow: "hidden",
   },
   desktopTitlebarDividerSpace: {
     borderBottomWidth: theme.borderWidth[1],

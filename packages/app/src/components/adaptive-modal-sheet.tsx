@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/icon-button-chrome";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { ToolbarButton } from "@/components/ui/pane-content-toolbar";
+import { SoftGlassSurface } from "@/components/ui/soft-glass-surface";
 export { AdaptiveTextInput, type AdaptiveTextInputProps } from "@/components/adaptive-text-input";
 
 // Horizontal indent token shared by the sheet header (title, back arrow,
@@ -95,27 +96,36 @@ const styles = StyleSheet.create((theme) => ({
   },
   desktopOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: "rgba(0,0,0,0.55)",
+    backgroundColor: theme.colors.windowDimming,
     justifyContent: "center",
     alignItems: "center",
     padding: theme.spacing[6],
     pointerEvents: "auto" as const,
   },
   desktopCard: {
+    position: "relative",
     overflow: "hidden",
     width: "100%",
     maxWidth: 520,
     maxHeight: "85%",
     flexShrink: 1,
     minHeight: 0,
-    backgroundColor: theme.colors.surface0,
-    borderRadius: theme.borderRadius.xl,
+    backgroundColor: "transparent",
+    borderRadius: theme.borderRadius["2xl"],
     borderWidth: 1,
     borderColor: theme.colors.surface2,
+    ...theme.shadow.lg,
+  },
+  desktopGlass: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
   },
   headerContainer: {
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.surface2,
+    borderBottomColor: theme.colors.border,
   },
   // One height for every sheet header whatever its buttons; a hung 44pt touch frame fits inside it.
   headerRow: {
@@ -221,6 +231,13 @@ const styles = StyleSheet.create((theme) => ({
   },
   // The sheet's content inset — one definition for every presentation, always
   // applied through <SheetContent />.
+  sheetGlass: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
   sheetContent: {
     padding: theme.spacing[SHEET_HORIZONTAL_PADDING_SCALE],
     gap: theme.spacing[4],
@@ -244,7 +261,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: theme.spacing[SHEET_HORIZONTAL_PADDING_SCALE],
     paddingVertical: theme.spacing[3],
     borderTopWidth: 1,
-    borderTopColor: theme.colors.surface2,
+    borderTopColor: theme.colors.border,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -265,7 +282,7 @@ function ensureWebEnterKeyframes() {
   if (document.getElementById(WEB_ENTER_ANIMATION_NAME)) return;
   const style = document.createElement("style");
   style.id = WEB_ENTER_ANIMATION_NAME;
-  style.textContent = `@media (prefers-reduced-motion: no-preference) { @keyframes ${WEB_ENTER_ANIMATION_NAME} { from { opacity: 0; } to { opacity: 1; } } }`;
+  style.textContent = `@media (prefers-reduced-motion: no-preference) { @keyframes ${WEB_ENTER_ANIMATION_NAME} { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } } }`;
   document.head.appendChild(style);
 }
 ensureWebEnterKeyframes();
@@ -273,7 +290,7 @@ ensureWebEnterKeyframes();
 const WEB_ENTER_STYLE = {
   animationName: WEB_ENTER_ANIMATION_NAME,
   animationDuration: `${WEB_ENTER_DURATION_MS}ms`,
-  animationTimingFunction: "ease-out",
+  animationTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
 } as unknown as ViewStyle;
 
 /** The compact sheet's surface: Gorhom's `backgroundComponent` for every bottom sheet. */
@@ -283,18 +300,38 @@ export function SheetBackground({ style }: BottomSheetBackgroundProps) {
     () => [
       style,
       {
-        backgroundColor: theme.colors.surface0,
+        backgroundColor: "transparent",
+        overflow: "hidden" as const,
         borderTopLeftRadius: theme.borderRadius["2xl"],
         borderTopRightRadius: theme.borderRadius["2xl"],
       },
     ],
-    [style, theme.colors.surface0, theme.borderRadius],
+    [style, theme.borderRadius],
   );
-  return <Animated.View pointerEvents="none" style={combinedStyle} />;
+  const sheetCorners = useMemo(
+    () => ({
+      topLeft: theme.borderRadius["2xl"],
+      topRight: theme.borderRadius["2xl"],
+      bottomLeft: 0,
+      bottomRight: 0,
+    }),
+    [theme.borderRadius],
+  );
+  return (
+    <Animated.View pointerEvents="none" style={combinedStyle}>
+      <SoftGlassSurface
+        pointerEvents="none"
+        role="sheet"
+        radius={theme.borderRadius["2xl"]}
+        corners={sheetCorners}
+        style={styles.sheetGlass}
+      />
+    </Animated.View>
+  );
 }
 
 const ThemedBottomSheetHandle = withUnistyles(BottomSheetHandle, (theme) => ({
-  indicatorStyle: { backgroundColor: theme.colors.palette.zinc[600] },
+  indicatorStyle: { backgroundColor: theme.colors.foregroundExtraMuted },
 }));
 
 /** The compact sheet's drag handle: Gorhom's `handleComponent` for every bottom sheet. */
@@ -903,6 +940,12 @@ export function AdaptiveModalSheet({
     <View style={desktopOverlayStyle} testID={testID}>
       <DismissBackdrop label={t("common.actions.dismiss")} onPress={onClose} />
       <View ref={setOverlayScope} style={desktopCardStyle} role="dialog" aria-modal tabIndex={-1}>
+        <SoftGlassSurface
+          pointerEvents="none"
+          role="dialog"
+          radius={26}
+          style={styles.desktopGlass}
+        />
         {cardInner}
       </View>
     </View>
