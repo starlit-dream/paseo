@@ -10,6 +10,7 @@ import {
 import Animated from "react-native-reanimated";
 import { inlineUnistylesStyle } from "@/styles/unistyles-inline-style";
 import { SoftGlassSurface } from "@/components/ui/soft-glass-surface";
+import { useOverlayGlassBlurTarget } from "@/components/ui/glass-blur-target";
 import type { GlassMaterialLevel, GlassSurfaceRole, GlassTokenName } from "@/styles/glass";
 
 export interface FloatingSurfaceProps extends Omit<ComponentProps<typeof Animated.View>, "style"> {
@@ -45,6 +46,7 @@ export const FloatingSurface = forwardRef<View, FloatingSurfaceProps>(function F
     () => appendStyle(style, inlineFrameStyle),
     [inlineFrameStyle, style],
   );
+  const blurTarget = useOverlayGlassBlurTarget();
   return (
     <Animated.View {...props} ref={ref} style={surfaceStyle}>
       {glass ? (
@@ -54,6 +56,7 @@ export const FloatingSurface = forwardRef<View, FloatingSurfaceProps>(function F
           level={glassLevel}
           role={glassRole}
           radius={glassRadius}
+          blurTarget={blurTarget}
           style={softGlassFill}
         />
       ) : null}

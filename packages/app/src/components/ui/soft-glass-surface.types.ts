@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import type { StyleProp, ViewProps, ViewStyle } from "react-native";
+import type { ReactNode, RefObject } from "react";
+import type { StyleProp, View, ViewProps, ViewStyle } from "react-native";
 import type { GlassMaterialLevel, GlassSurfaceRole, GlassTokenName } from "@/styles/glass";
 import type { SquircleCornerRadii } from "@/styles/squircle";
 
@@ -20,6 +20,11 @@ export interface SoftGlassSurfaceProps extends Omit<ViewProps, "style" | "childr
    * The surface keeps its tint, border and highlight, without a live backdrop.
    */
   blur?: boolean;
+  /**
+   * Android content region this surface samples, from a `GlassBlurTargetView`.
+   * Defaults to the nearest `GlassBlurTargetProvider`; overlays pass the root target.
+   */
+  blurTarget?: RefObject<View | null> | null;
   /** Accessible label when the surface itself is a meaningful container. */
   accessibilityLabel?: string;
 }

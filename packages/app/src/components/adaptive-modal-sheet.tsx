@@ -39,6 +39,7 @@ import {
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { ToolbarButton } from "@/components/ui/pane-content-toolbar";
 import { SoftGlassSurface } from "@/components/ui/soft-glass-surface";
+import { useOverlayGlassBlurTarget } from "@/components/ui/glass-blur-target";
 export { AdaptiveTextInput, type AdaptiveTextInputProps } from "@/components/adaptive-text-input";
 
 // Horizontal indent token shared by the sheet header (title, back arrow,
@@ -296,6 +297,7 @@ const WEB_ENTER_STYLE = {
 /** The compact sheet's surface: Gorhom's `backgroundComponent` for every bottom sheet. */
 export function SheetBackground({ style }: BottomSheetBackgroundProps) {
   const { theme } = useUnistyles();
+  const blurTarget = useOverlayGlassBlurTarget();
   const combinedStyle = useMemo(
     () => [
       style,
@@ -324,6 +326,7 @@ export function SheetBackground({ style }: BottomSheetBackgroundProps) {
         role="sheet"
         radius={theme.borderRadius["2xl"]}
         corners={sheetCorners}
+        blurTarget={blurTarget}
         style={styles.sheetGlass}
       />
     </Animated.View>
@@ -762,6 +765,7 @@ export function AdaptiveModalSheet({
   keyboard,
 }: AdaptiveModalSheetProps) {
   const { t } = useTranslation();
+  const blurTarget = useOverlayGlassBlurTarget();
   const isMobile = useIsCompactFormFactor();
   const resolvedSnapPoints = useMemo(() => snapPoints ?? ["65%", "90%"], [snapPoints]);
   const isSheet = isMobile || !isWeb;
@@ -944,6 +948,7 @@ export function AdaptiveModalSheet({
           pointerEvents="none"
           role="dialog"
           radius={26}
+          blurTarget={blurTarget}
           style={styles.desktopGlass}
         />
         {cardInner}

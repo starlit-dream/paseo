@@ -35,6 +35,7 @@ vi.mock("react-native-unistyles", () => ({
   StyleSheet: {
     create: (styles: unknown) => styles,
   },
+  withUnistyles: (component: unknown) => component,
 }));
 
 let root: Root | null = null;

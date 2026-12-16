@@ -1,10 +1,23 @@
-import { createContext, useContext, useCallback, useState, useId, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useCallback,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { View, type LayoutChangeEvent } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { Portal, PortalHost } from "@gorhom/portal";
 import { WINDOW_OVERLAY_HOST_DATASET } from "@/components/desktop/titlebar-drag-region";
 import { useRetainedPanelActive } from "@/components/retained-panel";
 import { EdgeFade } from "@/components/ui/edge-fade";
+import {
+  GlassBlurTargetProvider,
+  GlassBlurTargetView,
+  type GlassBlurTargetRef,
+} from "@/components/ui/glass-blur-target";
 
 const OverlayClearanceContext = createContext(0);
 const OverlayHostContext = createContext<string | null>(null);
@@ -40,6 +53,7 @@ interface FloatingHeaderLayoutProps {
  */
 export function FloatingHeaderLayout({ header, floating, children }: FloatingHeaderLayoutProps) {
   const overlayHostName = useId();
+  const blurTargetRef = useRef<View>(null) as GlassBlurTargetRef;
   const [headerHeight, setHeaderHeight] = useState(0);
   const handleHeaderLayout = useCallback((event: LayoutChangeEvent) => {
     setHeaderHeight(Math.round(event.nativeEvent.layout.height));
@@ -50,13 +64,17 @@ export function FloatingHeaderLayout({ header, floating, children }: FloatingHea
   return (
     <View style={styles.root}>
       {floating ? null : header}
-      <View style={styles.content}>
+      <GlassBlurTargetView
+        targetRef={blurTargetRef}
+        collapsable={false}
+        style={[styles.content, themedStyles.blurTarget]}
+      >
         <OverlayClearanceContext.Provider value={overlayClearance}>
           <OverlayHostContext.Provider value={floating ? overlayHostName : null}>
             {children(floating ? headerHeight : 0)}
           </OverlayHostContext.Provider>
         </OverlayClearanceContext.Provider>
-      </View>
+      </GlassBlurTargetView>
       {floating ? (
         <View style={styles.overlay} pointerEvents="box-none">
           <EdgeFade
@@ -65,14 +83,16 @@ export function FloatingHeaderLayout({ header, floating, children }: FloatingHea
             backdrop="surfaceWorkspace"
             style={styles.fade}
           />
-          <View
-            testID="floating-header"
-            collapsable={false}
-            pointerEvents="box-none"
-            onLayout={handleHeaderLayout}
-          >
-            {header}
-          </View>
+          <GlassBlurTargetProvider targetRef={blurTargetRef}>
+            <View
+              testID="floating-header"
+              collapsable={false}
+              pointerEvents="box-none"
+              onLayout={handleHeaderLayout}
+            >
+              {header}
+            </View>
+          </GlassBlurTargetProvider>
         </View>
       ) : null}
       <View
@@ -85,6 +105,12 @@ export function FloatingHeaderLayout({ header, floating, children }: FloatingHea
     </View>
   );
 }
+
+const themedStyles = StyleSheet.create((theme) => ({
+  blurTarget: {
+    backgroundColor: theme.colors.surfaceWorkspace,
+  },
+}));
 
 const styles = StyleSheet.create({
   root: {

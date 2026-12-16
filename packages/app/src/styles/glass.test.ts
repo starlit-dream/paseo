@@ -5,6 +5,7 @@ import {
   GLASS_TUNINGS,
   glassPxToDp,
   resolveGlassAppearance,
+  resolveGlassBlurIntensity,
 } from "./glass";
 
 describe("SoftGlass tokens", () => {
@@ -58,5 +59,20 @@ describe("SoftGlass tokens", () => {
     expect(none.tintAlpha).toBe(1);
     expect(none.glassEffectsEnabled).toBe(false);
     expect(none.edgeHighlightOpacity).toBe(0);
+  });
+
+  it("maps each material to one fixed native blur intensity", () => {
+    expect(resolveGlassBlurIntensity(0)).toBe(0);
+    expect(resolveGlassBlurIntensity(12)).toBe(48);
+    expect(resolveGlassBlurIntensity(4)).toBe(32);
+    expect(resolveGlassBlurIntensity(60)).toBe(100);
+
+    const soft = resolveGlassAppearance({ role: "panel", level: "SOFT", scheme: "dark" });
+    const liquid = resolveGlassAppearance({ role: "panel", level: "LIQUID", scheme: "dark" });
+    expect(resolveGlassBlurIntensity(soft.blurRadiusDp)).toBeGreaterThanOrEqual(32);
+    expect(resolveGlassBlurIntensity(liquid.blurRadiusDp)).toBeGreaterThanOrEqual(32);
+    expect(resolveGlassBlurIntensity(soft.blurRadiusDp)).toBe(
+      resolveGlassBlurIntensity(soft.blurRadiusDp),
+    );
   });
 });

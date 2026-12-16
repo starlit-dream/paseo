@@ -386,8 +386,20 @@ export const GLASS_TUNINGS: Record<GlassMaterialLevel, GlassTuning> = {
 
 export const GLASS_SOURCE_DENSITY = 3;
 
+/** Minimum 0-100 intensity so even the compact control token reads as frosted. */
+export const GLASS_BLUR_INTENSITY_MIN = 32;
+
 export function glassPxToDp(px: number): number {
   return px / GLASS_SOURCE_DENSITY;
+}
+
+/**
+ * Convert the resolved blur radius (points) into expo-blur's fixed 0-100
+ * intensity. Blur radius is a material property, never an animated value.
+ */
+export function resolveGlassBlurIntensity(blurRadiusDp: number): number {
+  if (!(blurRadiusDp > 0)) return 0;
+  return Math.max(GLASS_BLUR_INTENSITY_MIN, Math.min(100, Math.round(blurRadiusDp * 4)));
 }
 
 const BASE_ALPHA_BY_ROLE: Record<GlassSurfaceRole, { light: number; dark: number }> = {
@@ -420,7 +432,7 @@ export interface ResolvedGlassAppearance {
   edgeHighlightOpacity: number;
   /** Bottom inner glow from SoftGlass innerBottom/innerColorWhite. */
   innerGlowOpacity: number;
-  /** Directional-highlight darkening/saturation hints used by the Skia layer. */
+  /** Directional-highlight darkening/saturation hints used by glass styling. */
   darker: number;
   saturation: number;
   refractionScale: number;

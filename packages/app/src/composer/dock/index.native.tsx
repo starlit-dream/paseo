@@ -7,7 +7,15 @@ import { useIsCompactFormFactor } from "@/constants/layout";
 import { HEADER_INNER_HEIGHT } from "@/constants/layout";
 import { resolveContentMaxWidth, useAppSettings } from "@/hooks/use-settings";
 import { KeyboardTranslateView } from "@/keyboard/shift";
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { View, type LayoutChangeEvent, type ViewProps, StyleSheet } from "react-native";
 import { StyleSheet as ThemedStyleSheet } from "react-native-unistyles";
 import Animated, {
@@ -25,6 +33,11 @@ import {
   type ComposerCapacity,
 } from "./internal/capacity";
 import { SPACING } from "@/styles/theme";
+import {
+  GlassBlurTargetProvider,
+  GlassBlurTargetView,
+  type GlassBlurTargetRef,
+} from "@/components/ui/glass-blur-target";
 
 const ViewportSizing = createContext<SharedValue<ComposerCapacity | undefined> | null>(null);
 
@@ -217,6 +230,7 @@ export function ComposerDock({
   fullscreen = false,
 }: ComposerDockProps) {
   const insets = useSafeAreaInsets();
+  const blurTargetRef = useRef<View>(null) as GlassBlurTargetRef;
   const contentMaxWidth = resolveContentMaxWidth(useAppSettings().settings);
   const centeredClearance = useCenteredClearance(insets.bottom, fullscreen);
   const placement = resolveComposerBottomPlacement({
@@ -261,18 +275,29 @@ export function ComposerDock({
           <ComposerViewportContent
             style={fullscreen ? dockStyles.fullscreenSurface : dockStyles.composer}
           >
-            <ScrollView
-              style={fullscreen ? dockStyles.hiddenSetup : dockStyles.setup}
-              keyboardShouldPersistTaps="handled"
+            <GlassBlurTargetView
+              targetRef={blurTargetRef}
+              collapsable={false}
+              style={[
+                fullscreen ? dockStyles.hiddenSetup : dockStyles.setup,
+                themedStyles.blurTarget,
+              ]}
             >
-              {content}
-            </ScrollView>
+              <ScrollView
+                style={fullscreen ? dockStyles.hiddenSetup : dockStyles.setup}
+                keyboardShouldPersistTaps="handled"
+              >
+                {content}
+              </ScrollView>
+            </GlassBlurTargetView>
             <ComposerViewportContent
               style={fullscreen ? dockStyles.fullscreenSurface : dockStyles.centeredComposer}
             >
-              <View style={fullscreen ? fullscreenSurface : dockStyles.centeredComposerSurface}>
-                {composer}
-              </View>
+              <GlassBlurTargetProvider targetRef={blurTargetRef}>
+                <View style={fullscreen ? fullscreenSurface : dockStyles.centeredComposerSurface}>
+                  {composer}
+                </View>
+              </GlassBlurTargetProvider>
             </ComposerViewportContent>
           </ComposerViewportContent>
         </KeyboardTranslateView>
@@ -300,9 +325,15 @@ export function ComposerDock({
             {/* A responder ancestor intercepts native scroll drags on Android Fabric.
                 Only unclaimed background touches may reach this sibling. */}
             <ComposerDockBackground style={StyleSheet.absoluteFill} />
-            <View style={dockStyles.content} pointerEvents="box-none">
-              {content}
-            </View>
+            <GlassBlurTargetView
+              targetRef={blurTargetRef}
+              collapsable={false}
+              style={[dockStyles.content, themedStyles.blurTarget]}
+            >
+              <View style={dockStyles.content} pointerEvents="box-none">
+                {content}
+              </View>
+            </GlassBlurTargetView>
           </View>
         </KeyboardTranslateView>
         {conversationReservation.spacer}
@@ -315,15 +346,17 @@ export function ComposerDock({
             style={fullscreen ? dockStyles.fullscreenSurface : dockStyles.composer}
             onLayout={conversationReservation.measureSlot}
           >
-            <View
-              style={
-                fullscreen
-                  ? fullscreenSurface
-                  : [dockStyles.composer, { paddingBottom: placement.restingPadding }]
-              }
-            >
-              {composer}
-            </View>
+            <GlassBlurTargetProvider targetRef={blurTargetRef}>
+              <View
+                style={
+                  fullscreen
+                    ? fullscreenSurface
+                    : [dockStyles.composer, { paddingBottom: placement.restingPadding }]
+                }
+              >
+                {composer}
+              </View>
+            </GlassBlurTargetProvider>
           </ComposerViewportContent>
         </KeyboardTranslateView>
       </View>
@@ -355,4 +388,5 @@ const dockStyles = StyleSheet.create({
 // The fullscreen composer paints its own surface, including under the safe areas.
 const themedStyles = ThemedStyleSheet.create((theme) => ({
   fullscreenComposer: { flex: 1, backgroundColor: theme.colors.surface1 },
+  blurTarget: { backgroundColor: theme.colors.surface0 },
 }));

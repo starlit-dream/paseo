@@ -23,6 +23,7 @@ import * as Linking from "expo-linking";
 import { Stack, useNavigationContainerRef, usePathname, useRouter } from "expo-router";
 import {
   createContext,
+  createElement,
   type ReactNode,
   useCallback,
   useContext,
@@ -65,6 +66,7 @@ import { ProviderSettingsHost } from "@/components/provider-settings-host";
 import { WorkspaceSetupDialog } from "@/components/workspace-setup-dialog";
 import { WorkspaceShortcutTargetsSubscriber } from "@/components/workspace-shortcut-targets-subscriber";
 import { FloatingPanelPortalHost } from "@/components/ui/floating-panel-portal";
+import { GlassBlurTargetView, rootGlassBlurTargetRef } from "@/components/ui/glass-blur-target";
 import { HostChooserModal, useHostChooser } from "@/hosts/host-chooser";
 import { HostConfirmationSheet } from "@/hosts/host-confirmation-sheet";
 import { PluginExecutionApprovalSheet } from "@/plugins/execution-approval/sheet";
@@ -529,9 +531,18 @@ function AppContainer({ children, chromeEnabled: chromeEnabledOverride }: AppCon
 
   // Native panel gesture hosts outlive appearance keys, like native navigators.
   // Their tracked styles update in place; web numeric styles still need remounting.
+  const rootBlurTarget = createElement(
+    GlassBlurTargetView,
+    {
+      targetRef: rootGlassBlurTargetRef,
+      collapsable: false,
+      style: layoutStyles.rootBlurTarget,
+    },
+    workspaceChrome,
+  );
   const surface = (
     <View style={layoutStyles.surfaceFill}>
-      {workspaceChrome}
+      {rootBlurTarget}
       <AddHostFlowHost />
       <HostRefusalSheetHost />
       <WorkspaceArchiveShortcutHandler />
@@ -1064,6 +1075,10 @@ export default function RootLayout() {
 const layoutStyles = StyleSheet.create((theme) => ({
   compactSidebarHost: { position: "absolute", top: 0, bottom: 0, left: 0, right: 0 },
   surfaceFill: {
+    flex: 1,
+    backgroundColor: theme.colors.surface0,
+  },
+  rootBlurTarget: {
     flex: 1,
     backgroundColor: theme.colors.surface0,
   },

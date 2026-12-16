@@ -12,8 +12,8 @@ type BaseProps = SoftGlassSurfaceProps & SoftGlassThemeProps;
 
 /**
  * Web/test/old-platform fallback: the same tint, edge and radius geometry as the
- * Skia path, painted as a translucent solid so it stays legible with no GPU
- * backdrop read. Native replaces this module with `soft-glass-surface.native.tsx`.
+ * native expo-blur path, painted as a translucent solid. Native replaces this module
+ * with `soft-glass-surface.native.tsx`.
  */
 function SoftGlassSurfaceBase({
   children,
@@ -24,6 +24,7 @@ function SoftGlassSurfaceBase({
   radius = 22,
   corners: _corners,
   blur = true,
+  blurTarget: _blurTarget,
   scheme,
   surfaceTint,
   dialogTint,
