@@ -42,6 +42,10 @@ interface SwitchTrackProps {
   thumbOnColor: string;
 }
 
+// Worklets run on the UI thread and cannot call imported JS functions, so resolve the
+// config once on the JS thread and capture the plain object in the derived value.
+const SWITCH_SPRING_CONFIG = toSpringConfig(MOTION.spring.pager);
+
 function SwitchTrack({
   value,
   geometry,
@@ -53,7 +57,7 @@ function SwitchTrack({
   const reduceMotion = useReducedMotion();
   const progress = useDerivedValue(() => {
     const target = value ? 1 : 0;
-    return reduceMotion ? target : withSpring(target, toSpringConfig(MOTION.spring.pager));
+    return reduceMotion ? target : withSpring(target, SWITCH_SPRING_CONFIG);
   });
 
   const trackAnimatedStyle = useAnimatedStyle(() => ({

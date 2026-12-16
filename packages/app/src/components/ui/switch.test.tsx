@@ -21,6 +21,19 @@ const { theme } = vi.hoisted(() => ({
   },
 }));
 
+const toSpringConfigSpy = vi.hoisted(() => vi.fn());
+
+vi.mock("@/styles/motion", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/styles/motion")>();
+  return {
+    ...actual,
+    toSpringConfig: (...args: Parameters<typeof actual.toSpringConfig>) => {
+      toSpringConfigSpy();
+      return actual.toSpringConfig(...args);
+    },
+  };
+});
+
 vi.mock("react-native-reanimated", () => ({
   default: {
     View: "div",
@@ -179,5 +192,13 @@ describe("Switch", () => {
     });
 
     expect(switchElement.getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("resolves the spring config outside the UI-thread derived value", () => {
+    toSpringConfigSpy.mockClear();
+
+    renderSwitch({ value: true });
+
+    expect(toSpringConfigSpy).not.toHaveBeenCalled();
   });
 });
