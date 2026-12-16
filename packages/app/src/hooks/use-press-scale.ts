@@ -5,7 +5,7 @@ import {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
-import { MOTION } from "@/styles/motion";
+import { MOTION, toSpringConfig } from "@/styles/motion";
 
 /**
  * One-shot press feedback shared by buttons, segments and toolbar controls.
@@ -20,11 +20,11 @@ export function usePressScale(scale: number = MOTION.scale.press) {
   }));
 
   const onPressIn = useCallback(() => {
-    active.value = reduceMotion ? 0 : withSpring(1, MOTION.spring.pressDown);
+    active.value = reduceMotion ? 0 : withSpring(1, toSpringConfig(MOTION.spring.press));
   }, [active, reduceMotion]);
 
   const onPressOut = useCallback(() => {
-    active.value = reduceMotion ? 0 : withSpring(0, MOTION.spring.pressUp);
+    active.value = reduceMotion ? 0 : withSpring(0, toSpringConfig(MOTION.spring.press));
   }, [active, reduceMotion]);
 
   return { animatedStyle, onPressIn, onPressOut };

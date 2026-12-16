@@ -4,6 +4,7 @@ import { Maximize2, Minimize2 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { SoftGlassSurface } from "@/components/ui/soft-glass-surface";
+import { FocusRing } from "@/components/ui/focus-ring";
 import { ComposerFullscreenBody, ComposerFullscreenFooter } from "@/composer/dock";
 import { useComposerKeyboardScope } from "@/composer/keyboard-scope";
 import { isWeb } from "@/constants/platform";
@@ -30,6 +31,7 @@ function keepEditorFocused(event: import("react-native").PointerEvent) {
  */
 export function ComposerInputPresentation({
   fullscreen,
+  focused,
   controlSizing,
   surface,
   toolbar,
@@ -45,6 +47,7 @@ export function ComposerInputPresentation({
   overlay,
 }: {
   fullscreen: boolean;
+  focused: boolean;
   /** The sizing the toolbar's stylesheet resolves to; see `resolveControlSizing`. */
   controlSizing: ControlSizing;
   surface: ReactNode;
@@ -119,6 +122,9 @@ export function ComposerInputPresentation({
               radius={controlSizing === "touch" ? 26 : 16}
               style={glassFill}
             />
+          )}
+          {fullscreen ? null : (
+            <FocusRing active={focused} radius={controlSizing === "touch" ? 26 : 16} />
           )}
           {fullscreen ? null : attachmentSlot}
           <View style={fullscreen ? styles.fullscreenTextSurface : styles.inlineTextSurface}>

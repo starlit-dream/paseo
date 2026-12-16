@@ -24,6 +24,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { FadeIn, FadeOut } from "react-native-reanimated";
+import { MOTION } from "@/styles/motion";
 import { StyleSheet } from "react-native-unistyles";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { FloatingSurface } from "@/components/ui/floating";
@@ -546,8 +547,8 @@ export function TooltipContent({
             glass
             glassToken="COMMON_SMALL_REGULAR"
             glassRadius={18}
-            entering={FadeIn.duration(80)}
-            exiting={FadeOut.duration(80)}
+            entering={FadeIn.duration(MOTION.duration.micro)}
+            exiting={FadeOut.duration(MOTION.duration.short)}
             collapsable={false}
             role="tooltip"
             testID={testID}
@@ -578,8 +579,8 @@ export function TooltipContent({
             glass
             glassToken="COMMON_SMALL_REGULAR"
             glassRadius={18}
-            entering={FadeIn.duration(80)}
-            exiting={FadeOut.duration(80)}
+            entering={FadeIn.duration(MOTION.duration.micro)}
+            exiting={FadeOut.duration(MOTION.duration.short)}
             collapsable={false}
             role="tooltip"
             testID={testID}

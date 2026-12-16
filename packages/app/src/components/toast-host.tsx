@@ -12,7 +12,8 @@ import {
   View,
   type LayoutChangeEvent,
 } from "react-native";
-import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import Animated, { Keyframe, ReduceMotion } from "react-native-reanimated";
+import { MOTION } from "@/styles/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { SPACING, type Theme } from "@/styles/theme";
@@ -79,15 +80,25 @@ const DEFAULT_DURATION_MS = 2200;
 const noopDismiss: DismissToast = () => {};
 const TOAST_MAX_WIDTH = 480;
 /** How long a toast takes to fade in or out. */
-export const TOAST_FADE_MS = 140;
+export const TOAST_FADE_MS = MOTION.duration.micro;
 const SIDEBAR_TOAST_INSET = SPACING[2];
 const ACTION_TOAST_INSET = SPACING[1.5];
 const ACTION_TOAST_RADIUS = mapLayout(
   CONTROL_HEIGHTS.sm,
   (height) => height / 2 + ACTION_TOAST_INSET,
 );
-const toastEntering = FadeIn.duration(TOAST_FADE_MS);
-const toastExiting = FadeOut.duration(TOAST_FADE_MS);
+const toastEntering = new Keyframe({
+  0: { opacity: 0, transform: [{ translateY: MOTION.scale.listOffset }] },
+  100: { opacity: 1, transform: [{ translateY: 0 }] },
+})
+  .duration(TOAST_FADE_MS)
+  .reduceMotion(ReduceMotion.System);
+const toastExiting = new Keyframe({
+  0: { opacity: 1, transform: [{ translateY: 0 }] },
+  100: { opacity: 0, transform: [{ translateY: MOTION.scale.listOffset }] },
+})
+  .duration(MOTION.duration.short)
+  .reduceMotion(ReduceMotion.System);
 const ThemedCheckCircle = withUnistyles(CheckCircle2);
 const ThemedInfo = withUnistyles(Info);
 const ThemedWarning = withUnistyles(AlertTriangle);
@@ -431,7 +442,7 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surface0,
     borderRadius: theme.borderRadius["2xl"],
     borderWidth: theme.borderWidth[1],
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.dividerLine,
     paddingVertical: theme.spacing[2],
     paddingHorizontal: theme.spacing[3],
     ...theme.shadow.md,

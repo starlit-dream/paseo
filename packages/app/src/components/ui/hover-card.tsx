@@ -14,6 +14,7 @@ import {
 } from "react";
 import { Dimensions, View, type Role, type StyleProp, type ViewStyle } from "react-native";
 import { FadeIn, FadeOut } from "react-native-reanimated";
+import { MOTION } from "@/styles/motion";
 import { StyleSheet } from "react-native-unistyles";
 import { Portal } from "@gorhom/portal";
 import { OverlayLayerProvider, useOverlayLayer } from "@/lib/overlay-root";
@@ -408,8 +409,8 @@ function HoverCardSurface({
         ref={contentRef}
         glass
         glassRadius={22}
-        entering={FadeIn.duration(80)}
-        exiting={FadeOut.duration(80)}
+        entering={FadeIn.duration(MOTION.duration.micro)}
+        exiting={FadeOut.duration(MOTION.duration.short)}
         collapsable={false}
         onLayout={place}
         role={role}

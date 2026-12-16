@@ -7,17 +7,18 @@ import {
   type ViewStyle,
 } from "react-native";
 import Animated, {
-  Easing,
   interpolateColor,
   useAnimatedStyle,
   useDerivedValue,
-  withTiming,
+  useReducedMotion,
+  withSpring,
 } from "react-native-reanimated";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { switchGeometryForLayout, type SwitchGeometry } from "@/components/ui/control-geometry";
 import { useContainedControlSize } from "@/components/ui/control-size";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import type { Theme } from "@/styles/theme";
+import { MOTION, toSpringConfig } from "@/styles/motion";
 
 interface SwitchProps {
   /**
@@ -31,8 +32,6 @@ interface SwitchProps {
   testID?: string;
   style?: StyleProp<ViewStyle>;
 }
-
-const TIMING = { duration: 180, easing: Easing.inOut(Easing.ease) };
 
 interface SwitchTrackProps {
   value: boolean;
@@ -51,7 +50,11 @@ function SwitchTrack({
   thumbOffColor,
   thumbOnColor,
 }: SwitchTrackProps) {
-  const progress = useDerivedValue(() => withTiming(value ? 1 : 0, TIMING));
+  const reduceMotion = useReducedMotion();
+  const progress = useDerivedValue(() => {
+    const target = value ? 1 : 0;
+    return reduceMotion ? target : withSpring(target, toSpringConfig(MOTION.spring.pager));
+  });
 
   const trackAnimatedStyle = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(progress.value, [0, 1], [trackOffColor, trackOnColor]),

@@ -243,12 +243,15 @@ const styles = StyleSheet.create((theme) => ({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    gap: theme.spacing[6],
-    padding: theme.spacing[6],
+    gap: theme.spacing[4],
+    paddingHorizontal: theme.spacing[6],
+    paddingVertical: theme.spacing[12],
   },
   emptyText: {
     color: theme.colors.foregroundMuted,
     fontSize: theme.fontSize.base,
+    lineHeight: theme.typography.body2.lineHeight,
+    textAlign: "center",
   },
   loadingContainer: {
     flex: 1,
@@ -272,8 +275,9 @@ const styles = StyleSheet.create((theme) => ({
   },
   errorsBanner: {
     borderWidth: theme.borderWidth[1],
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.dividerLine,
     borderRadius: theme.borderRadius.lg,
+    backgroundColor: theme.colors.surface1,
     padding: theme.spacing[3],
     gap: theme.spacing[1],
   },

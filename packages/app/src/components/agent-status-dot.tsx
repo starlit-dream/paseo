@@ -1,6 +1,14 @@
-import { useMemo } from "react";
-import { View } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { useEffect } from "react";
+import { StyleSheet as RNStyleSheet } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+  Easing,
+} from "react-native-reanimated";
+import { useUnistyles } from "react-native-unistyles";
 import {
   AGENT_LIFECYCLE_STATUSES,
   type AgentLifecycleStatus,
@@ -43,22 +51,41 @@ export function AgentStatusDot({
     return null;
   }
 
-  return <AgentStatusDotView color={color} />;
+  return <AgentStatusDotView color={color} pulse={bucket === "running"} />;
 }
 
-function AgentStatusDotView({ color }: { color: string }) {
-  const dotStyle = useMemo(() => [styles.dot, { backgroundColor: color }], [color]);
-  return <View style={dotStyle} />;
+function AgentStatusDotView({ color, pulse }: { color: string; pulse: boolean }) {
+  const reduceMotion = useReducedMotion();
+  const breathing = useSharedValue(1);
+  useEffect(() => {
+    if (!pulse || reduceMotion) {
+      breathing.value = 1;
+      return;
+    }
+    breathing.value = withRepeat(
+      withTiming(0.62, { duration: 900, easing: Easing.inOut(Easing.ease) }),
+      -1,
+      true,
+    );
+    return () => {
+      breathing.value = 1;
+    };
+  }, [breathing, pulse, reduceMotion]);
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: breathing.value,
+    transform: [{ scale: 0.9 + breathing.value * 0.1 }],
+  }));
+  return <Animated.View style={[dotStatic.dot, { backgroundColor: color }, animatedStyle]} />;
 }
 
 function isAgentLifecycleStatus(value: string): value is AgentLifecycleStatus {
   return AGENT_LIFECYCLE_STATUSES.some((status) => status === value);
 }
 
-const styles = StyleSheet.create((theme) => ({
+const dotStatic = RNStyleSheet.create({
   dot: {
     width: STATUS_INDICATOR_FILLED_DOT_SIZE,
     height: STATUS_INDICATOR_FILLED_DOT_SIZE,
-    borderRadius: theme.borderRadius.full,
+    borderRadius: STATUS_INDICATOR_FILLED_DOT_SIZE / 2,
   },
-}));
+});

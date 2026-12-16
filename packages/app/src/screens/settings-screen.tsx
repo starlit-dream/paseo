@@ -3,13 +3,36 @@ import { registerRouteLeaveGuard } from "@/navigation/route-leave-guard";
 import { AppearanceText as Text } from "@/appearance/text";
 import { useHardwareKeyboardPresent } from "@/keyboard";
 import { useAddHost } from "@/hosts/add-host";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { ComponentType, ReactNode } from "react";
-import { Alert, Pressable, ScrollView, View, type PressableStateCallbackType } from "react-native";
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet as RNStyleSheet,
+  View,
+  type LayoutChangeEvent,
+  type PressableStateCallbackType,
+} from "react-native";
 import { useNavigation, useRouter } from "expo-router";
 import { useFocusEffect, usePreventRemove } from "expo-router/react-navigation";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
+import { StyleSheet, useUnistyles, withUnistyles } from "react-native-unistyles";
+import { MOTION, toSpringConfig } from "@/styles/motion";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Buffer } from "buffer";
@@ -88,6 +111,7 @@ import { resolveAppVersion } from "@/utils/app-version";
 import { openChangelog } from "@/changelog";
 import { useAppDiagnosticStore } from "@/diagnostics/store";
 import { settingsStyles } from "@/styles/settings";
+import type { Theme } from "@/styles/theme";
 import { THINKING_TONE_NATIVE_PCM_BASE64 } from "@/utils/thinking-tone.native-pcm";
 import { useVoiceAudioEngineOptional } from "@/contexts/voice-context";
 import {
@@ -276,7 +300,6 @@ function selectedSidebarItemStyle({
   return [
     sidebarStyles.item,
     Boolean(hovered) && sidebarStyles.itemHovered,
-    sidebarStyles.itemSelected,
     pressed && sidebarStyles.itemPressed,
   ];
 }
@@ -892,6 +915,7 @@ function SidebarSectionButton({
   onSelect,
 }: SidebarSectionButtonProps) {
   const { theme, rt } = useUnistyles();
+  const { isSelected: isGroupSelected, handleLayout } = useSidebarGroupItem(itemId);
   const handlePress = useCallback(() => {
     onSelect(itemId);
   }, [onSelect, itemId]);
@@ -905,8 +929,9 @@ function SidebarSectionButton({
       accessibilityRole="button"
       accessibilityState={accessibilityState}
       onPress={handlePress}
+      onLayout={handleLayout}
       testID={`settings-section-${itemId}`}
-      style={isSelected ? selectedSidebarItemStyle : sidebarItemStyle}
+      style={isGroupSelected ? selectedSidebarItemStyle : sidebarItemStyle}
     >
       <IconComponent
         size={densityIconSize(rt, "md")}
@@ -936,6 +961,7 @@ function SidebarHostSectionButton({
   onSelect,
 }: SidebarHostSectionButtonProps) {
   const { theme, rt } = useUnistyles();
+  const { isSelected: isGroupSelected, handleLayout } = useSidebarGroupItem(itemId);
   const handlePress = useCallback(() => {
     onSelect(itemId);
   }, [onSelect, itemId]);
@@ -949,8 +975,9 @@ function SidebarHostSectionButton({
       accessibilityRole="button"
       accessibilityState={accessibilityState}
       onPress={handlePress}
+      onLayout={handleLayout}
       testID={`settings-host-section-${itemId}`}
-      style={isSelected ? selectedSidebarItemStyle : sidebarItemStyle}
+      style={isGroupSelected ? selectedSidebarItemStyle : sidebarItemStyle}
     >
       <IconComponent
         size={densityIconSize(rt, "md")}
@@ -1072,11 +1099,137 @@ function HostPicker({
 }
 
 /** A labelled group of sidebar rows. On compact layouts the rows sit together in one island. */
-function SidebarGroup({ label, children }: { label?: string; children: ReactNode }) {
+interface SidebarItemLayout {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+interface SidebarSelectionContextValue {
+  selectedId: string | null;
+  registerLayout: (id: string, layout: SidebarItemLayout) => void;
+}
+
+const SidebarSelectionContext = createContext<SidebarSelectionContextValue | null>(null);
+
+function useSidebarGroupItem(id: string) {
+  const context = useContext(SidebarSelectionContext);
+  const handleLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const { x, y, width, height } = event.nativeEvent.layout;
+      context?.registerLayout(id, { x, y, width, height });
+    },
+    [context, id],
+  );
+  return {
+    isSelected: context?.selectedId === id,
+    handleLayout,
+  };
+}
+
+interface SidebarSelectionIndicatorProps {
+  y: number;
+  height: number;
+  visible: boolean;
+  reduceMotion: boolean;
+  backgroundColor: string;
+  radius: number;
+}
+
+function SidebarSelectionIndicatorBase({
+  y,
+  height,
+  visible,
+  reduceMotion,
+  backgroundColor,
+  radius,
+}: SidebarSelectionIndicatorProps) {
+  const translateY = useSharedValue(y);
+  useEffect(() => {
+    translateY.value = reduceMotion ? y : withSpring(y, toSpringConfig(MOTION.spring.pager));
+  }, [reduceMotion, translateY, y]);
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: translateY.value }],
+  }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        sidebarIndicatorStatic.indicator,
+        {
+          height,
+          opacity: visible ? 1 : 0,
+          backgroundColor,
+          borderRadius: radius,
+        },
+        animatedStyle,
+      ]}
+    />
+  );
+}
+
+const ThemedSidebarSelectionIndicator = withUnistyles(
+  SidebarSelectionIndicatorBase,
+  (theme: Theme) => ({
+    backgroundColor: theme.colors.surfaceSidebarHover,
+    radius: theme.borderRadius.lg,
+  }),
+);
+
+const sidebarIndicatorStatic = RNStyleSheet.create({
+  indicator: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 0,
+  },
+});
+
+function SidebarGroup({
+  label,
+  selectedId = null,
+  children,
+}: {
+  label?: string;
+  selectedId?: string | null;
+  children: ReactNode;
+}) {
+  const [layouts, setLayouts] = useState<Record<string, SidebarItemLayout>>({});
+  const reduceMotion = useReducedMotion();
+  const registerLayout = useCallback((id: string, layout: SidebarItemLayout) => {
+    setLayouts((current) => {
+      const previous = current[id];
+      if (
+        previous &&
+        Math.abs(previous.x - layout.x) < 0.5 &&
+        Math.abs(previous.y - layout.y) < 0.5 &&
+        Math.abs(previous.width - layout.width) < 0.5 &&
+        Math.abs(previous.height - layout.height) < 0.5
+      ) {
+        return current;
+      }
+      return { ...current, [id]: layout };
+    });
+  }, []);
+  const selectedLayout = selectedId ? layouts[selectedId] : undefined;
+  const context = useMemo(() => ({ selectedId, registerLayout }), [registerLayout, selectedId]);
   return (
     <View style={sidebarStyles.group}>
       {label ? <Text style={sidebarStyles.groupLabel}>{label}</Text> : null}
-      <View style={sidebarStyles.island}>{children}</View>
+      <View style={sidebarStyles.island}>
+        {selectedLayout ? (
+          <ThemedSidebarSelectionIndicator
+            y={selectedLayout.y}
+            height={selectedLayout.height}
+            visible
+            reduceMotion={reduceMotion}
+          />
+        ) : null}
+        <SidebarSelectionContext.Provider value={context}>
+          {children}
+        </SidebarSelectionContext.Provider>
+      </View>
     </View>
   );
 }
@@ -1139,7 +1292,7 @@ function SettingsSidebar({
 
   const sidebarBody = (
     <>
-      <SidebarGroup label={t("settings.groups.app")}>
+      <SidebarGroup label={t("settings.groups.app")} selectedId={selectedSectionId}>
         {items.map((item) => (
           <SidebarSectionButton
             key={item.id}
@@ -1152,7 +1305,7 @@ function SettingsSidebar({
         ))}
       </SidebarGroup>
       {hasHosts ? (
-        <SidebarGroup label={t("settings.groups.host")}>
+        <SidebarGroup label={t("settings.groups.host")} selectedId={selectedHostSection}>
           <HostPicker
             activeServerId={activeHostServerId}
             sortedHosts={sortedHosts}
@@ -1893,7 +2046,7 @@ const sidebarStyles = StyleSheet.create((theme) => ({
     width: SETTINGS_DESKTOP_SIDEBAR_WIDTH,
     flexShrink: 1,
     borderRightWidth: 1,
-    borderRightColor: theme.colors.border,
+    borderRightColor: theme.colors.dividerLine,
     backgroundColor: theme.colors.surfaceSidebar,
   },
   scrollBody: {
@@ -1922,8 +2075,10 @@ const sidebarStyles = StyleSheet.create((theme) => ({
     paddingVertical: theme.spacing[1],
   },
   island: {
-    gap: { xs: 2, md: theme.spacing[0.5] },
-    borderRadius: { xs: theme.borderRadius["2xl"], md: 0 },
+    position: "relative",
+    gap: { xs: 0, md: theme.spacing[0.5] },
+    borderRadius: { xs: theme.borderRadius.card, md: 0 },
+    backgroundColor: { xs: theme.colors.surface1, md: "transparent" },
     overflow: "hidden",
   },
   item: {
@@ -1934,7 +2089,7 @@ const sidebarStyles = StyleSheet.create((theme) => ({
     paddingVertical: theme.spacing[1],
     paddingHorizontal: { xs: theme.spacing[4], md: theme.spacing[2] },
     borderRadius: { xs: 0, md: theme.borderRadius.lg },
-    backgroundColor: { xs: theme.colors.surface1, md: "transparent" },
+    zIndex: 1,
   },
   itemHovered: {
     backgroundColor: theme.colors.surfaceSidebarHover,
@@ -1960,7 +2115,8 @@ const sidebarStyles = StyleSheet.create((theme) => ({
     paddingVertical: theme.spacing[1],
     paddingHorizontal: { xs: theme.spacing[4], md: theme.spacing[2] },
     borderRadius: { xs: 0, md: theme.borderRadius.lg },
-    backgroundColor: { xs: theme.colors.surface1, md: "transparent" },
+    backgroundColor: "transparent",
+    zIndex: 1,
   },
   pickerTriggerHovered: {
     backgroundColor: theme.colors.surfaceSidebarHover,

@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
 import {
   Text,
   View,
@@ -7,7 +7,9 @@ import {
   type ViewProps,
   type ViewStyle,
 } from "react-native";
+import Animated from "react-native-reanimated";
 import { StyleSheet } from "react-native-unistyles";
+import { usePressScale } from "@/hooks/use-press-scale";
 import { DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Shortcut } from "@/components/ui/shortcut";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -20,6 +22,7 @@ import {
   smallIconButtonChromeFrameSize,
 } from "@/components/ui/icon-button-chrome";
 import { WORKSPACE_PANE_TRAILING_GLYPH_RAIL } from "@/components/tree-primitives";
+import { MOTION } from "@/styles/motion";
 
 /** Shared chrome at the boundary between a workspace pane's tabs and content. */
 export function PaneContentToolbar({
@@ -92,8 +95,25 @@ export function ToolbarButton({
   onPress,
   disabled,
   testID,
+  onPressIn,
+  onPressOut,
   ...props
 }: ToolbarButtonProps) {
+  const pressMotion = usePressScale(MOTION.scale.compactPress);
+  const handlePressIn = useCallback<NonNullable<PressableProps["onPressIn"]>>(
+    (event) => {
+      pressMotion.onPressIn();
+      onPressIn?.(event);
+    },
+    [onPressIn, pressMotion],
+  );
+  const handlePressOut = useCallback<NonNullable<PressableProps["onPressOut"]>>(
+    (event) => {
+      pressMotion.onPressOut();
+      onPressOut?.(event);
+    },
+    [onPressOut, pressMotion],
+  );
   const buttonStyle = useIconButtonChromeStyle({
     size: "small",
     compact,
@@ -126,9 +146,11 @@ export function ToolbarButton({
             accessibilityRole="button"
             accessibilityLabel={label}
             accessibilityState={accessibilityState}
+            onPressIn={handlePressIn}
+            onPressOut={handlePressOut}
             style={buttonStyle}
           >
-            {children}
+            <Animated.View style={pressMotion.animatedStyle}>{children}</Animated.View>
           </DropdownMenuTrigger>
         </TooltipTrigger>
         {tooltip}
@@ -146,9 +168,11 @@ export function ToolbarButton({
         accessibilityLabel={label}
         accessibilityState={accessibilityState}
         onPress={onPress}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
         style={buttonStyle}
       >
-        {children}
+        <Animated.View style={pressMotion.animatedStyle}>{children}</Animated.View>
       </TooltipTrigger>
       {tooltip}
     </Tooltip>
@@ -205,7 +229,7 @@ const styles = StyleSheet.create((theme) => ({
     height: WORKSPACE_SECONDARY_HEADER_HEIGHT,
     backgroundColor: theme.colors.surface0,
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    borderBottomColor: theme.colors.dividerLine,
     flexShrink: 0,
   },
   controls: {

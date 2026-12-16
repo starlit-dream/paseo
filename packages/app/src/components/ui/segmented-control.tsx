@@ -1,16 +1,22 @@
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Pressable,
   StyleSheet as RNStyleSheet,
   Text,
   View,
+  type LayoutChangeEvent,
   type PressableStateCallbackType,
 } from "react-native";
 import type { StyleProp, TextStyle, ViewStyle } from "react-native";
-import Animated from "react-native-reanimated";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { usePressScale } from "@/hooks/use-press-scale";
-import { MOTION } from "@/styles/motion";
+import { MOTION, toSpringConfig } from "@/styles/motion";
 import {
   createControlGeometry,
   controlIconSize,
@@ -46,6 +52,11 @@ interface SegmentedControlProps<T extends string> {
   testID?: string;
 }
 
+interface SegmentLayout {
+  x: number;
+  width: number;
+}
+
 interface SegmentIconProps {
   icon: SegmentedControlIconRenderer;
   iconSize: number;
@@ -61,6 +72,55 @@ const ThemedSegmentIcon = withUnistyles(SegmentIcon);
 const selectedIconMapping = (theme: Theme) => ({ iconColor: theme.colors.foreground });
 const mutedIconMapping = (theme: Theme) => ({ iconColor: theme.colors.foregroundMuted });
 
+interface SlidingSegmentIndicatorProps {
+  x: number;
+  width: number;
+  visible: boolean;
+  reduceMotion: boolean;
+  backgroundColor: string;
+  borderColor: string;
+  shadowColor: string;
+}
+
+function SlidingSegmentIndicatorBase({
+  x,
+  width,
+  visible,
+  reduceMotion,
+  backgroundColor,
+  borderColor,
+  shadowColor,
+}: SlidingSegmentIndicatorProps) {
+  const translateX = useSharedValue(x);
+  useEffect(() => {
+    translateX.value = reduceMotion ? x : withSpring(x, toSpringConfig(MOTION.spring.pager));
+  }, [reduceMotion, translateX, x]);
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: translateX.value }],
+  }));
+  const positionStyle = useMemo(() => ({ width, opacity: visible ? 1 : 0 }), [visible, width]);
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        indicatorStatic.indicator,
+        { backgroundColor, borderColor, shadowColor },
+        positionStyle,
+        animatedStyle,
+      ]}
+    />
+  );
+}
+
+const ThemedSlidingSegmentIndicator = withUnistyles(
+  SlidingSegmentIndicatorBase,
+  (theme: Theme) => ({
+    backgroundColor: theme.colors.surface3,
+    borderColor: theme.colors.borderAccent,
+    shadowColor: "rgba(0, 0, 0, 0.14)",
+  }),
+);
+
 export function SegmentedControl<T extends string>({
   options,
   value,
@@ -74,6 +134,8 @@ export function SegmentedControl<T extends string>({
 }: SegmentedControlProps<T>) {
   const containedSize = useContainedControlSize();
   const size = sizeProp ?? containedSize ?? "md";
+  const reduceMotion = useReducedMotion();
+  const [layouts, setLayouts] = useState<Record<string, SegmentLayout>>({});
   const sizeStyles = {
     sm: { container: styles.containerSm, segment: styles.segmentSm, label: styles.labelSm },
     md: { container: styles.containerMd, segment: styles.segmentMd, label: styles.labelMd },
@@ -83,6 +145,20 @@ export function SegmentedControl<T extends string>({
   const labelSizeStyle = sizeStyles.label;
   const iconSize = controlIconSize[size];
 
+  const handleSegmentLayout = useCallback((optionValue: string, event: LayoutChangeEvent) => {
+    const { x, width } = event.nativeEvent.layout;
+    setLayouts((current) => {
+      const previous = current[optionValue];
+      if (previous && Math.abs(previous.x - x) < 0.5 && Math.abs(previous.width - width) < 0.5) {
+        return current;
+      }
+      return { ...current, [optionValue]: { x, width } };
+    });
+  }, []);
+
+  const selectedLayout = value != null ? layouts[value] : undefined;
+  const useSlidingIndicator = !wrap && selectedLayout != null;
+
   const containerStyle = useMemo(
     () => [styles.container, containerSizeStyle, styles.track, wrap && styles.containerWrap, style],
     [containerSizeStyle, style, wrap],
@@ -90,6 +166,14 @@ export function SegmentedControl<T extends string>({
 
   return (
     <View style={containerStyle} testID={testID}>
+      {!wrap ? (
+        <ThemedSlidingSegmentIndicator
+          x={selectedLayout?.x ?? 0}
+          width={selectedLayout?.width ?? 0}
+          visible={selectedLayout != null}
+          reduceMotion={reduceMotion}
+        />
+      ) : null}
       {options.map((option) => {
         const isSelected = option.value === value;
 
@@ -101,10 +185,12 @@ export function SegmentedControl<T extends string>({
             iconSize={iconSize}
             hideLabels={hideLabels}
             fill={fill}
+            showSelectedFill={!useSlidingIndicator}
             segmentSizeStyle={segmentSizeStyle}
             labelSizeStyle={labelSizeStyle}
             currentValue={value}
             onValueChange={onValueChange}
+            onSegmentLayout={handleSegmentLayout}
           />
         );
       })}
@@ -118,20 +204,24 @@ function SegmentItem<T extends string>({
   iconSize,
   hideLabels,
   fill,
+  showSelectedFill,
   segmentSizeStyle,
   labelSizeStyle,
   currentValue,
   onValueChange,
+  onSegmentLayout,
 }: {
   option: SegmentedControlOption<T>;
   isSelected: boolean;
   iconSize: number;
   hideLabels: boolean;
   fill: boolean;
+  showSelectedFill: boolean;
   segmentSizeStyle: StyleProp<ViewStyle>;
   labelSizeStyle: StyleProp<TextStyle>;
   currentValue: T | null;
   onValueChange: (value: T) => void;
+  onSegmentLayout: (value: string, event: LayoutChangeEvent) => void;
 }) {
   const labelStyle = useMemo(
     () => [styles.label, labelSizeStyle, isSelected && styles.labelSelected],
@@ -142,18 +232,22 @@ function SegmentItem<T extends string>({
       onValueChange(option.value);
     }
   }, [option.disabled, option.value, currentValue, onValueChange]);
+  const handleLayout = useCallback(
+    (event: LayoutChangeEvent) => onSegmentLayout(option.value, event),
+    [onSegmentLayout, option.value],
+  );
   const pressMotion = usePressScale(MOTION.scale.compactPress);
   const pressableStyle = useCallback(
     ({ hovered, pressed }: PressableStateCallbackType & { hovered?: boolean }) => [
       styles.segment,
       segmentSizeStyle,
       fill && styles.segmentFill,
-      isSelected && styles.segmentSelected,
+      showSelectedFill && isSelected && styles.segmentSelected,
       Boolean(hovered) && !isSelected && styles.segmentHover,
       pressed && !isSelected && styles.segmentPressed,
       option.disabled && styles.segmentDisabled,
     ],
-    [fill, isSelected, option.disabled, segmentSizeStyle],
+    [fill, isSelected, option.disabled, segmentSizeStyle, showSelectedFill],
   );
   const accessibilityState = useMemo(
     () => ({ selected: isSelected, disabled: option.disabled }),
@@ -166,6 +260,7 @@ function SegmentItem<T extends string>({
       aria-selected={isSelected}
       disabled={option.disabled}
       testID={option.testID}
+      onLayout={handleLayout}
       onPress={handlePress}
       onPressIn={pressMotion.onPressIn}
       onPressOut={pressMotion.onPressOut}
@@ -207,6 +302,21 @@ const segmentContentStatic = RNStyleSheet.create({
   },
 });
 
+const indicatorStatic = RNStyleSheet.create({
+  indicator: {
+    position: "absolute",
+    top: 2,
+    bottom: 2,
+    left: 0,
+    borderRadius: 9999,
+    borderWidth: 1,
+    shadowOffset: { width: 0, height: 1 },
+    shadowRadius: 4,
+    shadowOpacity: 0.5,
+    elevation: 1,
+  },
+});
+
 const styles = StyleSheet.create((theme) => {
   const geometry = createControlGeometry(theme);
 
@@ -216,6 +326,7 @@ const styles = StyleSheet.create((theme) => {
       alignItems: "center",
       backgroundColor: "transparent",
       gap: theme.spacing[0.5],
+      position: "relative",
     },
     track: {
       padding: 2,
@@ -239,6 +350,7 @@ const styles = StyleSheet.create((theme) => {
       gap: theme.spacing[1],
       borderWidth: theme.borderWidth[1],
       borderColor: "transparent",
+      zIndex: 1,
     },
     segmentSm: {
       ...geometry.segmentedSegmentSm,

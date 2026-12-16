@@ -1,10 +1,23 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { View } from "react-native";
-import Animated, { FadeInDown, FadeOut } from "react-native-reanimated";
+import Animated, { Keyframe, ReduceMotion } from "react-native-reanimated";
 import { isWeb } from "@/constants/platform";
 import { MOTION } from "@/styles/motion";
 import { SettingsRowChildren } from "./row-children";
 import { SettingsRowHeader, type SettingsRowHintStatus } from "./row-header";
+
+const rowEntering = new Keyframe({
+  0: { opacity: 0, transform: [{ translateY: MOTION.scale.listOffset }] },
+  100: { opacity: 1, transform: [{ translateY: 0 }] },
+})
+  .duration(MOTION.duration.micro)
+  .reduceMotion(ReduceMotion.System);
+const rowExiting = new Keyframe({
+  0: { opacity: 1, transform: [{ translateY: 0 }] },
+  100: { opacity: 0, transform: [{ translateY: MOTION.scale.listOffset }] },
+})
+  .duration(MOTION.duration.exit)
+  .reduceMotion(ReduceMotion.System);
 
 interface SettingsCollapsibleRowProps {
   label: string;
@@ -72,10 +85,7 @@ export function SettingsCollapsibleRow({
         testID={testID ? `${testID}-toggle` : undefined}
       />
       {expanded ? (
-        <Animated.View
-          entering={FadeInDown.duration(MOTION.duration.medium)}
-          exiting={FadeOut.duration(MOTION.duration.exit)}
-        >
+        <Animated.View entering={rowEntering} exiting={rowExiting}>
           <SettingsRowChildren>{children}</SettingsRowChildren>
         </Animated.View>
       ) : null}

@@ -307,7 +307,7 @@ export function buildLightSemanticColors(tint: LightThemeConfig) {
     onSurfaceVariantSummary: tint.foregroundMuted,
     onSurfaceVariantActions: tint.foregroundExtraMuted,
     outline: tint.border,
-    dividerLine: tint.border,
+    dividerLine: "rgba(0, 0, 0, 0.06)",
     windowDimming: "rgba(0, 0, 0, 0.3)",
     primaryContainer: tint.accent,
     onPrimaryContainer: tint.accentForeground ?? tint.surface0,
@@ -457,7 +457,7 @@ export function buildDarkSemanticColors(tint: DarkThemeConfig) {
     onSurfaceVariantSummary: tint.foregroundMuted,
     onSurfaceVariantActions: tint.foregroundExtraMuted,
     outline: tint.border,
-    dividerLine: tint.border,
+    dividerLine: "rgba(255, 255, 255, 0.10)",
     windowDimming: "rgba(0, 0, 0, 0.6)",
     primaryContainer: tint.accent,
     onPrimaryContainer: tint.accentForeground ?? "#ffffff",
@@ -644,7 +644,7 @@ export function buildTypography(fontSize: Record<keyof typeof FONT_SIZE, number>
     title3: { fontSize: fontSize["2xl"], lineHeight: line(fontSize["2xl"], 1.3) },
     title4: { fontSize: fontSize.xl, lineHeight: line(fontSize.xl, 1.3) },
     headline: { fontSize: fontSize.lg, lineHeight: line(fontSize.lg, 1.35) },
-    body: { fontSize: fontSize.content, lineHeight: line(fontSize.content, 1.45) },
+    body: { fontSize: fontSize.content, lineHeight: line(fontSize.content, 1.4) },
     body2: { fontSize: fontSize.base, lineHeight: line(fontSize.base, 1.4) },
     button: {
       fontSize: fontSize.base,
@@ -685,6 +685,10 @@ export const BORDER_RADIUS = {
   lg: 16,
   xl: 20,
   "2xl": 26,
+  "3xl": 28,
+  card: 20,
+  container: 28,
+  sheet: 28,
   full: 9999,
 } as const;
 
@@ -695,6 +699,8 @@ export const SQUIRCLE_RADIUS = {
   md: 18,
   lg: 22,
   xl: 26,
+  card: 20,
+  container: 28,
   "2xl": 30,
   pill: 9999,
 } as const;
@@ -704,6 +710,8 @@ export const DENSITY = {
   row: {
     cardPaddingVertical: 16,
     cardPaddingHorizontal: 16,
+    cardRadius: SQUIRCLE_RADIUS.card,
+    listRowMinHeight: 52,
     nestedPaddingVertical: 8,
     menuItemMinHeight: 44,
     menuPaddingVertical: 8,
@@ -711,7 +719,7 @@ export const DENSITY = {
   panel: {
     padding: 16,
     gap: 12,
-    cornerRadius: SQUIRCLE_RADIUS.xl,
+    cornerRadius: SQUIRCLE_RADIUS.container,
   },
   control: {
     touchHeight: 44,
@@ -811,22 +819,22 @@ const commonTheme: CommonTheme = {
 
 const darkShadow = {
   sm: {
-    shadowColor: "rgba(0, 0, 0, 0.25)",
+    shadowColor: "rgba(0, 0, 0, 0.32)",
     shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 4,
+    shadowRadius: 6,
     elevation: 2,
   },
   md: {
-    shadowColor: "rgba(0, 0, 0, 0.20)",
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 8,
+    shadowColor: "rgba(0, 0, 0, 0.38)",
+    shadowOffset: { width: 0, height: 8 },
+    shadowRadius: 20,
     elevation: 8,
   },
   lg: {
-    shadowColor: "rgba(0, 0, 0, 0.40)",
-    shadowOffset: { width: 0, height: 12 },
-    shadowRadius: 24,
-    elevation: 8,
+    shadowColor: "rgba(0, 0, 0, 0.50)",
+    shadowOffset: { width: 0, height: 16 },
+    shadowRadius: 32,
+    elevation: 12,
   },
 } as const;
 
@@ -874,21 +882,21 @@ export const darkPureBlackTheme = buildDarkTheme(pureBlackDarkColors);
 
 const lightShadow = {
   sm: {
-    shadowColor: "rgba(0, 0, 0, 0.08)",
+    shadowColor: "rgba(0, 0, 0, 0.06)",
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 8,
     elevation: 2,
   },
   md: {
-    shadowColor: "rgba(0, 0, 0, 0.04)",
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 16,
+    shadowColor: "rgba(0, 0, 0, 0.08)",
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 20,
     elevation: 4,
   },
   lg: {
-    shadowColor: "rgba(0, 0, 0, 0.08)",
-    shadowOffset: { width: 0, height: 8 },
-    shadowRadius: 24,
+    shadowColor: "rgba(0, 0, 0, 0.10)",
+    shadowOffset: { width: 0, height: 12 },
+    shadowRadius: 32,
     elevation: 8,
   },
 } as const;

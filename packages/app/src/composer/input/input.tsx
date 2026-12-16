@@ -27,6 +27,7 @@ import {
   useMemo,
   forwardRef,
 } from "react";
+import Animated from "react-native-reanimated";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { useTranslation } from "react-i18next";
 import type { Theme } from "@/styles/theme";
@@ -86,6 +87,8 @@ import { isImeComposingKeyboardEvent } from "@/utils/keyboard-ime";
 import { getIsElectron, isNative, isWeb } from "@/constants/platform";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { useComposerKeyboardScope } from "@/composer/keyboard-scope";
+import { usePressScale } from "@/hooks/use-press-scale";
+import { MOTION } from "@/styles/motion";
 import { RenderProfile } from "@/utils/render-profiler";
 import { useComposerHeight } from "./height";
 import { ComposerInputPresentation } from "./presentation";
@@ -853,17 +856,24 @@ function VoiceButtonTooltip({
   dictationToggleKeys: ShortcutChord | null | undefined;
 }) {
   const shortcut = isRealtimeVoiceForCurrentAgent ? voiceMuteToggleKeys : dictationToggleKeys;
+  const pressMotion = usePressScale(MOTION.scale.compactPress);
   if (!visible) return null;
   return (
     <Tooltip delayDuration={0} enabledOnDesktop enabledOnMobile={false}>
       <TooltipTrigger
         onPress={onVoicePress}
+        onPressIn={pressMotion.onPressIn}
+        onPressOut={pressMotion.onPressOut}
         disabled={!isDictationStartEnabled}
         accessibilityRole="button"
         accessibilityLabel={voiceButtonAccessibilityLabel}
         style={voiceButtonStyle}
       >
-        {renderVoiceButtonIcon}
+        {(state: { hovered?: boolean }) => (
+          <Animated.View style={pressMotion.animatedStyle}>
+            {renderVoiceButtonIcon(state)}
+          </Animated.View>
+        )}
       </TooltipTrigger>
       <TooltipContent side="top" align="center" offset={8}>
         <VoiceTooltipBody voiceTooltipText={voiceTooltipText} shortcut={shortcut} />
@@ -907,11 +917,14 @@ function SendButtonTooltip({
   sendKeys: ShortcutChord | null | undefined;
   sendTooltipLabel: string;
 }) {
+  const pressMotion = usePressScale(MOTION.scale.compactPress);
   if (!shouldShow) return null;
   return (
     <Tooltip delayDuration={0} enabledOnDesktop enabledOnMobile={false}>
       <TooltipTrigger
         onPress={canPressLoadingButton ? onSubmitLoadingPress : onDefaultSendAction}
+        onPressIn={pressMotion.onPressIn}
+        onPressOut={pressMotion.onPressOut}
         onLongPress={canPressLoadingButton ? undefined : onLongPressSend}
         disabled={isSendButtonDisabled}
         accessibilityLabel={submitAccessibilityLabel}
@@ -920,14 +933,16 @@ function SendButtonTooltip({
         testID={submitButtonTestID}
         style={sendButtonCombinedStyle}
       >
-        <View style={submitLabel ? styles.sendButtonDiscLabeled : styles.sendButtonDisc}>
-          <SendButtonContent
-            isSubmitLoading={isSubmitLoading}
-            submitIcon={submitIcon}
-            submitLabel={submitLabel}
-            glyph={glyph}
-          />
-        </View>
+        <Animated.View style={pressMotion.animatedStyle}>
+          <View style={submitLabel ? styles.sendButtonDiscLabeled : styles.sendButtonDisc}>
+            <SendButtonContent
+              isSubmitLoading={isSubmitLoading}
+              submitIcon={submitIcon}
+              submitLabel={submitLabel}
+              glyph={glyph}
+            />
+          </View>
+        </Animated.View>
       </TooltipTrigger>
       <TooltipContent side="top" align="center" offset={8}>
         <SendTooltipBody label={sendTooltipLabel} sendKeys={sendKeys} />
@@ -2071,18 +2086,10 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
         styles.inputWrapper,
         Platform.OS !== "ios" && isCompact && !isFullscreen && styles.inputWrapperCompact,
         readOnly && styles.inputWrapperReadOnly,
-        showFocusBorder && styles.inputWrapperFocused,
         inputWrapperStyle,
         { opacity: surfacePresentation.input.opacity },
       ],
-      [
-        inputWrapperStyle,
-        isCompact,
-        isFullscreen,
-        readOnly,
-        showFocusBorder,
-        surfacePresentation.input.opacity,
-      ],
+      [inputWrapperStyle, isCompact, isFullscreen, readOnly, surfacePresentation.input.opacity],
     );
     // `withUnistyles` maps this component's `style` into a `.hash > *` child
     // rule, which ties on specificity with react-native-web's own
@@ -2427,6 +2434,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
         />
         <ComposerInputPresentation
           fullscreen={isFullscreen}
+          focused={showFocusBorder}
           controlSizing={controlSizing}
           surface={textSurface}
           toolbar={toolbar}
@@ -2467,7 +2475,8 @@ const styles = StyleSheet.create((theme: Theme) => ({
     gap: theme.spacing[3],
     backgroundColor: "transparent",
     borderWidth: theme.borderWidth[1],
-    borderColor: theme.colors.borderAccent,
+    borderColor: theme.colors.dividerLine,
+    borderCurve: "continuous" as const,
     borderRadius: COMPOSER_CORNER_RADIUS,
     paddingTop: COMPOSER_PADDING_TOP,
     paddingBottom: COMPOSER_PADDING_BOTTOM,

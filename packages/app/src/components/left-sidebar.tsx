@@ -1017,7 +1017,7 @@ const styles = StyleSheet.create((theme) => ({
   }),
   desktopSidebarBorder: (hasDivision: boolean) => ({
     borderRightWidth: hasDivision ? 0 : 1,
-    borderRightColor: theme.colors.border,
+    borderRightColor: theme.colors.dividerLine,
     backgroundColor: theme.colors.surfaceSidebar,
   }),
   sidebarDragArea: {
@@ -1052,7 +1052,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   footerContainer: {
     borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
+    borderTopColor: theme.colors.dividerLine,
   },
   // Buttons sit edge to edge; their own inset spaces the glyphs.
   // As tall as its buttons from the first frame, which places none until the row has measured.

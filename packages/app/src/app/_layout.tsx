@@ -20,7 +20,8 @@ import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { PortalProvider } from "@gorhom/portal";
 import { LucideProvider } from "lucide-react-native";
 import * as Linking from "expo-linking";
-import { Stack, useNavigationContainerRef, usePathname, useRouter } from "expo-router";
+import { useNavigationContainerRef, usePathname, useRouter } from "expo-router";
+import { Stack } from "expo-router/js-stack";
 import {
   createContext,
   createElement,
@@ -915,7 +916,6 @@ function FaviconStatusSync() {
 
 const ROOT_STACK_SCREEN_OPTIONS = {
   headerShown: false,
-  animation: "none" as const,
 };
 const ROOT_STACK_NESTED_NAVIGATOR_SCREENS = ["h/[serverId]"] as const;
 // Settings owns reactive typography leaves; its scroll and form state survive appearance edits.

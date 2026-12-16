@@ -1,9 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, Text, View, type LayoutChangeEvent } from "react-native";
+import {
+  Pressable,
+  StyleSheet as RNStyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+} from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import { StyleSheet } from "react-native-unistyles";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
+import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import * as Haptics from "expo-haptics";
 import { isNative } from "@/constants/platform";
+import { MOTION, toSpringConfig } from "@/styles/motion";
+import type { Theme } from "@/styles/theme";
 import { resolveSliderFraction, resolveSliderIndexFromX } from "./stepped-slider-math";
 
 const TRACK_HEIGHT = 28;
@@ -52,6 +66,7 @@ export function SteppedSlider<T extends string>({
   testID,
 }: SteppedSliderProps<T>) {
   const travelWidthRef = useRef(0);
+  const [travelWidth, setTravelWidth] = useState(0);
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
   const scrubIndexRef = useRef<number | null>(null);
   const suppressNextTapRef = useRef(false);
@@ -79,7 +94,9 @@ export function SteppedSlider<T extends string>({
   const fraction = resolveSliderFraction(activeIndex, options.length);
 
   const handleTravelLayout = useCallback((event: LayoutChangeEvent) => {
-    travelWidthRef.current = event.nativeEvent.layout.width;
+    const width = event.nativeEvent.layout.width;
+    travelWidthRef.current = width;
+    setTravelWidth((current) => (Math.abs(current - width) < 0.5 ? current : width));
   }, []);
 
   const updateScrubFromX = useCallback((x: number) => {
@@ -178,10 +195,6 @@ export function SteppedSlider<T extends string>({
     () => [styles.fillAnchor, { width: `${fraction * 100}%` as const }],
     [fraction],
   );
-  const thumbStyle = useMemo(
-    () => [styles.thumb, { left: `${fraction * 100}%` as const }],
-    [fraction],
-  );
 
   const firstOption = options[0];
   const lastOption = options[options.length - 1];
@@ -204,7 +217,11 @@ export function SteppedSlider<T extends string>({
                   filled={index < activeIndex}
                 />
               ))}
-              <View style={thumbStyle} testID={testID ? `${testID}-thumb` : undefined} />
+              <ThemedSliderThumb
+                targetX={fraction * travelWidth}
+                scrubbing={scrubIndex !== null}
+                testID={testID ? `${testID}-thumb` : undefined}
+              />
             </View>
           </View>
           <View style={styles.hitRow}>
@@ -233,6 +250,69 @@ export function SteppedSlider<T extends string>({
     </View>
   );
 }
+
+interface SliderThumbProps {
+  targetX: number;
+  scrubbing: boolean;
+  testID?: string;
+  thumbColor: string;
+  borderColor: string;
+  shadowColor: string;
+}
+
+function SliderThumbBase({
+  targetX,
+  scrubbing,
+  testID,
+  thumbColor,
+  borderColor,
+  shadowColor,
+}: SliderThumbProps) {
+  const reduceMotion = useReducedMotion();
+  const translateX = useSharedValue(targetX);
+  useEffect(() => {
+    if (scrubbing || reduceMotion) {
+      translateX.value = targetX;
+      return;
+    }
+    translateX.value = withSpring(targetX, toSpringConfig(MOTION.spring.pager));
+  }, [reduceMotion, scrubbing, targetX, translateX]);
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: translateX.value }],
+  }));
+  return (
+    <Animated.View
+      testID={testID}
+      style={[
+        thumbStatic.thumb,
+        { backgroundColor: thumbColor, borderColor, shadowColor },
+        animatedStyle,
+      ]}
+    />
+  );
+}
+
+const ThemedSliderThumb = withUnistyles(SliderThumbBase, (theme: Theme) => ({
+  thumbColor: theme.colors.palette.white,
+  borderColor: theme.colors.borderAccent,
+  shadowColor: "rgba(0, 0, 0, 0.28)",
+}));
+
+const thumbStatic = RNStyleSheet.create({
+  thumb: {
+    position: "absolute",
+    left: 0,
+    width: THUMB_SIZE,
+    height: THUMB_SIZE,
+    borderRadius: THUMB_RADIUS,
+    marginLeft: -THUMB_RADIUS,
+    borderWidth: 1,
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 5,
+    shadowOpacity: 1,
+    elevation: 3,
+  },
+});
 
 function StopDot({ fraction, filled }: { fraction: number; filled: boolean }) {
   const style = useMemo(
@@ -326,21 +406,6 @@ const styles = StyleSheet.create((theme) => ({
   dotIdle: {
     backgroundColor: theme.colors.foregroundExtraMuted,
     opacity: 0.75,
-  },
-  thumb: {
-    position: "absolute",
-    width: THUMB_SIZE,
-    height: THUMB_SIZE,
-    borderRadius: THUMB_RADIUS,
-    marginLeft: -THUMB_RADIUS,
-    backgroundColor: theme.colors.palette.white,
-    borderWidth: theme.borderWidth[1],
-    borderColor: theme.colors.borderAccent,
-    shadowColor: "rgba(0, 0, 0, 0.28)",
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 5,
-    shadowOpacity: 1,
-    elevation: 3,
   },
   hitRow: {
     position: "absolute",

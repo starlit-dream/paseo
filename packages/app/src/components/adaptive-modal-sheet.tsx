@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Keyboard, Text, View } from "react-native";
+import { Keyboard, StyleSheet as RNStyleSheet, Text, View } from "react-native";
 import type { DimensionValue, StyleProp, ViewProps, ViewStyle } from "react-native";
 import { StyleSheet, useUnistyles, withUnistyles } from "react-native-unistyles";
 import { useIsCompactFormFactor } from "@/constants/layout";
@@ -14,7 +14,15 @@ import {
   type BottomSheetBackgroundProps,
 } from "@gorhom/bottom-sheet";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated from "react-native-reanimated";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
+import { MOTION, toSpringConfig } from "@/styles/motion";
 import { ArrowLeft, Search, X, type LucideIcon } from "lucide-react-native";
 import {
   IsolatedBottomSheetModal,
@@ -112,9 +120,10 @@ const styles = StyleSheet.create((theme) => ({
     flexShrink: 1,
     minHeight: 0,
     backgroundColor: "transparent",
-    borderRadius: theme.borderRadius["2xl"],
-    borderWidth: 1,
-    borderColor: theme.colors.surface2,
+    borderRadius: theme.borderRadius.container,
+    borderCurve: "continuous" as const,
+    borderWidth: theme.borderWidth[1],
+    borderColor: theme.colors.borderAccent,
     ...theme.shadow.lg,
   },
   desktopGlass: {
@@ -126,7 +135,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   headerContainer: {
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    borderBottomColor: theme.colors.dividerLine,
   },
   // One height for every sheet header whatever its buttons; a hung 44pt touch frame fits inside it.
   headerRow: {
@@ -202,7 +211,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: theme.spacing[3],
     paddingVertical: theme.spacing[2],
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    borderBottomColor: theme.colors.dividerLine,
   },
   inlineTitle: {
     flex: 1,
@@ -262,7 +271,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: theme.spacing[SHEET_HORIZONTAL_PADDING_SCALE],
     paddingVertical: theme.spacing[3],
     borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
+    borderTopColor: theme.colors.dividerLine,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -270,29 +279,16 @@ const styles = StyleSheet.create((theme) => ({
   },
 }));
 
-const WEB_EXIT_DURATION_MS = 160;
-const WEB_ENTER_DURATION_MS = 160;
-const WEB_ENTER_ANIMATION_NAME = "paseo-modal-enter";
-
-// The desktop card fades in; the dim lands at once, so the screen behind is never seen undimmed
-// while the dialog arrives. A CSS animation runs from the card's first paint, so a dialog that opens
-// on its own, like first-run setup, never pops in. Closing fades the whole overlay. With reduced
-// motion the keyframes are never defined, so the card appears at once.
-function ensureWebEnterKeyframes() {
-  if (!isWeb || typeof document === "undefined") return;
-  if (document.getElementById(WEB_ENTER_ANIMATION_NAME)) return;
-  const style = document.createElement("style");
-  style.id = WEB_ENTER_ANIMATION_NAME;
-  style.textContent = `@media (prefers-reduced-motion: no-preference) { @keyframes ${WEB_ENTER_ANIMATION_NAME} { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } } }`;
-  document.head.appendChild(style);
-}
-ensureWebEnterKeyframes();
-// The CSS animation props are not part of ViewStyle without the generated expo-env.d.ts.
-const WEB_ENTER_STYLE = {
-  animationName: WEB_ENTER_ANIMATION_NAME,
-  animationDuration: `${WEB_ENTER_DURATION_MS}ms`,
-  animationTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
-} as unknown as ViewStyle;
+const WEB_EXIT_DURATION_MS = MOTION.duration.content;
+const modalMorphStyles = RNStyleSheet.create({
+  overlayFill: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
+});
 
 /** The compact sheet's surface: Gorhom's `backgroundComponent` for every bottom sheet. */
 export function SheetBackground({ style }: BottomSheetBackgroundProps) {
@@ -796,7 +792,33 @@ export function AdaptiveModalSheet({
     onBack: handleBack,
   });
   const [shouldRenderWeb, setShouldRenderWeb] = useState(visible);
-  const [isWebClosing, setIsWebClosing] = useState(false);
+  const reduceMotion = useReducedMotion();
+  const morphProgress = useSharedValue(visible ? 1 : 0);
+  useEffect(() => {
+    if (visible) {
+      morphProgress.value = reduceMotion ? 1 : withSpring(1, toSpringConfig(MOTION.spring.sheet));
+      return;
+    }
+    morphProgress.value = reduceMotion
+      ? 0
+      : withTiming(0, {
+          duration: MOTION.duration.content,
+          easing: Easing.bezier(
+            MOTION.easing.accelerate[0],
+            MOTION.easing.accelerate[1],
+            MOTION.easing.accelerate[2],
+            MOTION.easing.accelerate[3],
+          ),
+        });
+  }, [morphProgress, reduceMotion, visible]);
+  const morphAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: morphProgress.value,
+    transform: [
+      {
+        scale: MOTION.scale.modalEnter + morphProgress.value * (1 - MOTION.scale.modalEnter),
+      },
+    ],
+  }));
   const modalLayer = useGlobalOverlayLayer("modal", visible || shouldRenderWeb);
   const handleDismiss = useCallback(() => {
     handleSheetDismiss();
@@ -808,22 +830,12 @@ export function AdaptiveModalSheet({
       styles.desktopCard,
       desktopHeight != null && { height: desktopHeight },
       desktopMaxWidth != null && { maxWidth: desktopMaxWidth },
-      isWeb && WEB_ENTER_STYLE,
     ],
     [desktopMaxWidth, desktopHeight],
   );
   const desktopOverlayStyle = useMemo(
-    () => [
-      styles.desktopOverlay,
-      isWeb && {
-        zIndex: modalLayer,
-        opacity: isWebClosing ? 0 : 1,
-        transitionDuration: `${WEB_EXIT_DURATION_MS}ms`,
-        transitionProperty: "opacity",
-        transitionTimingFunction: "ease",
-      },
-    ],
-    [isWebClosing, modalLayer],
+    () => [styles.desktopOverlay, isWeb && { zIndex: modalLayer }],
+    [modalLayer],
   );
 
   const handleOverlayKeyDown = useCallback(
@@ -858,14 +870,11 @@ export function AdaptiveModalSheet({
     if (!isWeb || isMobile) return;
     if (visible) {
       setShouldRenderWeb(true);
-      setIsWebClosing(false);
       return;
     }
     if (!shouldRenderWeb) return;
-    setIsWebClosing(true);
     const timeout = window.setTimeout(() => {
       setShouldRenderWeb(false);
-      setIsWebClosing(false);
       onDismiss?.();
     }, WEB_EXIT_DURATION_MS);
     return () => window.clearTimeout(timeout);
@@ -878,6 +887,7 @@ export function AdaptiveModalSheet({
         contextBridge={contextBridge}
         snapPoints={resolvedSnapPoints}
         index={0}
+        animationConfigs={toSpringConfig(MOTION.spring.sheet)}
         enableDynamicSizing={false}
         onChange={handleSheetChange}
         onDismiss={handleDismiss}
@@ -941,19 +951,21 @@ export function AdaptiveModalSheet({
   );
 
   const desktopContent = (
-    <View style={desktopOverlayStyle} testID={testID}>
-      <DismissBackdrop label={t("common.actions.dismiss")} onPress={onClose} />
-      <View ref={setOverlayScope} style={desktopCardStyle} role="dialog" aria-modal tabIndex={-1}>
-        <SoftGlassSurface
-          pointerEvents="none"
-          role="dialog"
-          radius={26}
-          blurTarget={blurTarget}
-          style={styles.desktopGlass}
-        />
-        {cardInner}
+    <Animated.View style={[modalMorphStyles.overlayFill, morphAnimatedStyle]}>
+      <View style={desktopOverlayStyle} testID={testID}>
+        <DismissBackdrop label={t("common.actions.dismiss")} onPress={onClose} />
+        <View ref={setOverlayScope} style={desktopCardStyle} role="dialog" aria-modal tabIndex={-1}>
+          <SoftGlassSurface
+            pointerEvents="none"
+            role="dialog"
+            radius={28}
+            blurTarget={blurTarget}
+            style={styles.desktopGlass}
+          />
+          {cardInner}
+        </View>
       </View>
-    </View>
+    </Animated.View>
   );
 
   // On web, use portal to overlay root for consistent stacking with toasts
@@ -971,6 +983,7 @@ export function AdaptiveModalSheet({
       contextBridge={contextBridge}
       snapPoints={NATIVE_DIALOG_SNAP_POINTS}
       index={0}
+      animationConfigs={toSpringConfig(MOTION.spring.sheet)}
       enableDynamicSizing={false}
       onChange={handleSheetChange}
       onDismiss={handleDismiss}

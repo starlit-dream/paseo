@@ -24,6 +24,7 @@ import {
   type ControlSize,
 } from "@/components/ui/control-geometry";
 import { useContainedControlSize } from "@/components/ui/control-size";
+import { FocusRing } from "@/components/ui/focus-ring";
 
 const FIELD_CHROME = { sm: "chromeSm", md: "chromeMd" } as const satisfies Record<
   ControlSize,
@@ -247,6 +248,7 @@ export const FormTextInput = forwardRef<EditingTextInputHandle, FormTextInputPro
 
     return (
       <Pressable disabled={isDisabled} style={chromeStyle}>
+        <FocusRing active={focused && !isDisabled && !invalid} />
         {leading}
         <AdaptiveTextInput
           ref={setInputRef}
@@ -295,6 +297,7 @@ const formInputStyles = StyleSheet.create((theme) => {
 
   return {
     chrome: {
+      position: "relative",
       backgroundColor: theme.colors.surfaceContainerHigh,
     },
     chromeWithLeading: {

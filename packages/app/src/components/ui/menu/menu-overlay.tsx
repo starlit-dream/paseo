@@ -23,8 +23,9 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import { Keyframe, runOnJS } from "react-native-reanimated";
+import { Keyframe, ReduceMotion, runOnJS } from "react-native-reanimated";
 import { StyleSheet } from "react-native-unistyles";
+import { MOTION } from "@/styles/motion";
 import { FloatingScrollView, FloatingSurface } from "@/components/ui/floating";
 import { isWeb } from "@/constants/platform";
 import type { KeyboardFocusScope } from "@/keyboard/actions";
@@ -44,17 +45,24 @@ import {
 } from "../anchor";
 
 const SCROLL_CONTENT_STYLE = { flexGrow: 1 } as const;
-const CONTENT_ENTERING_DURATION_MS = 150;
+const CONTENT_ENTERING_DURATION_MS = MOTION.tween.enter;
+const CONTENT_EXITING_DURATION_MS = MOTION.duration.exit;
 
 const contentEntering = new Keyframe({
-  0: { opacity: 0, transform: [{ scale: 0.97 }] },
+  0: { opacity: 0, transform: [{ scale: MOTION.scale.modalEnter }] },
   100: { opacity: 1, transform: [{ scale: 1 }] },
-}).duration(CONTENT_ENTERING_DURATION_MS);
+})
+  .duration(CONTENT_ENTERING_DURATION_MS)
+  .reduceMotion(ReduceMotion.System);
 
-/** `contentEntering` for the browser's own animation engine. Both default to linear easing. */
+/** `contentEntering` for the browser's own animation engine. */
 const WEB_CONTENT_ENTERING_KEYFRAMES: PropertyIndexedKeyframes = {
   opacity: [0, 1],
-  transform: ["scale(0.97)", "scale(1)"],
+  transform: [`scale(${MOTION.scale.modalEnter})`, "scale(1)"],
+};
+const WEB_CONTENT_ENTERING_OPTIONS: KeyframeAnimationOptions = {
+  duration: CONTENT_ENTERING_DURATION_MS,
+  easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
 };
 
 /** Web plays the same keyframes itself; see `useWebContentEntering`. */
@@ -62,8 +70,10 @@ const nativeContentEntering = isWeb ? undefined : contentEntering;
 
 const contentExiting = new Keyframe({
   0: { opacity: 1, transform: [{ scale: 1 }] },
-  100: { opacity: 0, transform: [{ scale: 0.97 }] },
-}).duration(100);
+  100: { opacity: 0, transform: [{ scale: MOTION.scale.modalEnter }] },
+})
+  .duration(CONTENT_EXITING_DURATION_MS)
+  .reduceMotion(ReduceMotion.System);
 
 /**
  * On web the surface enters through the Web Animations API rather than Reanimated. Reanimated's
@@ -81,9 +91,10 @@ function useWebContentEntering({
 }): void {
   useLayoutEffect(() => {
     if (!isWeb || !placed || typeof document === "undefined") return undefined;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return undefined;
     const animation = document
       .getElementById(surfaceNativeID)
-      ?.animate(WEB_CONTENT_ENTERING_KEYFRAMES, CONTENT_ENTERING_DURATION_MS);
+      ?.animate(WEB_CONTENT_ENTERING_KEYFRAMES, WEB_CONTENT_ENTERING_OPTIONS);
     return () => animation?.cancel();
   }, [placed, surfaceNativeID]);
 }

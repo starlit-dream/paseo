@@ -1,4 +1,5 @@
-import { Redirect, Stack, useLocalSearchParams } from "expo-router";
+import { Redirect, useLocalSearchParams } from "expo-router";
+import { Stack } from "expo-router/js-stack";
 import { useHostRuntimeBootstrapState } from "@/app/_layout";
 import { HostRouteProvider } from "@/navigation/host-route-context";
 import { resolveStartupRoute } from "@/navigation/host-runtime-bootstrap";
@@ -7,7 +8,6 @@ import { useHostRegistryStatus, useHosts } from "@/runtime/host-runtime";
 
 const HOST_STACK_SCREEN_OPTIONS = {
   headerShown: false,
-  animation: "none" as const,
 };
 
 const SCREEN_OWNED_APPEARANCE = ["workspace/[workspaceId]/index"] as const;

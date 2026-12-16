@@ -25,9 +25,10 @@ export const settingsStyles = StyleSheet.create((theme) => ({
   },
   card: {
     backgroundColor: theme.colors.surfaceContainer,
-    borderRadius: theme.borderRadius.xl,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderRadius: theme.borderRadius.card,
+    borderCurve: "continuous" as const,
+    borderWidth: theme.borderWidth[1],
+    borderColor: theme.colors.dividerLine,
     overflow: "hidden",
     ...theme.shadow.sm,
   },
@@ -41,8 +42,8 @@ export const settingsStyles = StyleSheet.create((theme) => ({
     minHeight: mapLayout(SWITCH_HEIGHT, (height) => height + theme.spacing[4] * 2),
   },
   rowBorder: {
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
+    borderTopWidth: theme.borderWidth[1],
+    borderTopColor: theme.colors.dividerLine,
   },
   rowContent: {
     flex: 1,

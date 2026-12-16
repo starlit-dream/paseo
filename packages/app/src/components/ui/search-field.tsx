@@ -13,6 +13,7 @@ import {
   type EditingTextInputHandle,
 } from "@/components/ui/text-input";
 import { CONTROL_HEIGHTS } from "@/components/ui/control-geometry";
+import { FocusRing } from "@/components/ui/focus-ring";
 
 const ThemedSearch = withUnistyles(Search);
 const ThemedX = withUnistyles(X);
@@ -99,6 +100,7 @@ export function SearchField({
         isFocused && styles.fieldFocused,
       ]}
     >
+      <FocusRing active={isFocused} radius={card ? 16 : 10} />
       {card ? <View style={styles.leadingSlot}>{leadingIcon}</View> : leadingIcon}
       <ThemedTextInput
         testID={testID}
@@ -135,6 +137,7 @@ const SEARCH_FIELD_MAX_WIDTH = 420;
 
 const styles = StyleSheet.create((theme) => ({
   field: {
+    position: "relative",
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing[2],

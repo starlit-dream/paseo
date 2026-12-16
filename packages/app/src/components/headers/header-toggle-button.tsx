@@ -1,5 +1,7 @@
-import { type ReactElement, type ReactNode } from "react";
+import { useCallback, type ReactElement, type ReactNode } from "react";
 import { Text, View, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
+import Animated from "react-native-reanimated";
+import { usePressScale } from "@/hooks/use-press-scale";
 import { StyleSheet } from "react-native-unistyles";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Shortcut } from "@/components/ui/shortcut";
@@ -33,9 +35,26 @@ export function HeaderToggleButton({
   tooltipDelayDuration = 0,
   style,
   disabled,
+  onPressIn,
+  onPressOut,
   children,
   ...props
 }: HeaderToggleButtonProps): ReactElement {
+  const pressMotion = usePressScale();
+  const handlePressIn = useCallback<NonNullable<PressableProps["onPressIn"]>>(
+    (event) => {
+      pressMotion.onPressIn();
+      onPressIn?.(event);
+    },
+    [onPressIn, pressMotion],
+  );
+  const handlePressOut = useCallback<NonNullable<PressableProps["onPressOut"]>>(
+    (event) => {
+      pressMotion.onPressOut();
+      onPressOut?.(event);
+    },
+    [onPressOut, pressMotion],
+  );
   const tooltipTestID =
     typeof props.testID === "string" && props.testID.length > 0
       ? `${props.testID}-tooltip`
@@ -59,12 +78,19 @@ export function HeaderToggleButton({
         {...ariaExpandedProps}
         disabled={disabled}
         onPress={onPress}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
         style={combinedStyle}
       >
-        {typeof children === "function"
-          ? (state: { pressed: boolean; hovered?: boolean }) =>
-              children({ hovered: Boolean(state.hovered), pressed: state.pressed })
-          : children}
+        {typeof children === "function" ? (
+          (state: { pressed: boolean; hovered?: boolean }) => (
+            <Animated.View style={pressMotion.animatedStyle}>
+              {children({ hovered: Boolean(state.hovered), pressed: state.pressed })}
+            </Animated.View>
+          )
+        ) : (
+          <Animated.View style={pressMotion.animatedStyle}>{children}</Animated.View>
+        )}
       </TooltipTrigger>
       <TooltipContent testID={tooltipTestID} side={tooltipSide} align="center" offset={8}>
         <View style={styles.tooltipRow}>

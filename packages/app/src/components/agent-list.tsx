@@ -8,6 +8,7 @@ import {
   type ListRenderItem,
   type PressableStateCallbackType,
 } from "react-native";
+import Animated, { Keyframe, ReduceMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCallback, useMemo, useState, type ReactElement } from "react";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
@@ -25,6 +26,7 @@ import { HighlightedText } from "@/components/ui/highlighted-text";
 import { ArchivedBadge } from "@/components/archived-badge";
 import { StatusBadge, type StatusBadgeVariant } from "@/components/ui/status-badge";
 import { findHighlightRanges } from "@/components/ui/highlighted-text-segments";
+import { MOTION } from "@/styles/motion";
 
 interface AgentListProps {
   agents: AggregatedAgent[];
@@ -329,6 +331,13 @@ function AgentActivityTime({ date, isMobile }: { date: Date; isMobile: boolean }
   );
 }
 
+const listItemEntering = new Keyframe({
+  0: { opacity: 0, transform: [{ translateY: MOTION.scale.listOffset }] },
+  100: { opacity: 1, transform: [{ translateY: 0 }] },
+})
+  .duration(MOTION.duration.micro)
+  .reduceMotion(ReduceMotion.System);
+
 export function AgentList({
   agents,
   isRefreshing = false,
@@ -429,7 +438,7 @@ export function AgentList({
   }, [agents]);
 
   const renderItem: ListRenderItem<FlatListItem> = useCallback(
-    ({ item }) => {
+    ({ item, index }) => {
       if (item.type === "header") {
         return (
           <View style={styles.sectionHeading}>
@@ -437,7 +446,7 @@ export function AgentList({
           </View>
         );
       }
-      return (
+      const row = (
         <SessionRow
           agent={item.agent}
           search={search}
@@ -448,6 +457,9 @@ export function AgentList({
           onPress={handleAgentPress}
           onLongPress={handleAgentLongPress}
         />
+      );
+      return (
+        <Animated.View entering={index < 12 ? listItemEntering : undefined}>{row}</Animated.View>
       );
     },
     [
@@ -553,32 +565,38 @@ const styles = StyleSheet.create((theme) => ({
       xs: theme.spacing[3],
       md: theme.spacing[6],
     },
-    paddingTop: theme.spacing[4],
-    paddingBottom: theme.spacing[6],
+    paddingTop: theme.spacing[2],
+    paddingBottom: theme.spacing[8],
     gap: theme.spacing[1],
   },
   sectionHeading: {
-    marginTop: theme.spacing[2],
+    marginTop: theme.spacing[4],
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing[3],
     paddingHorizontal: theme.spacing[3],
-    marginBottom: theme.spacing[2],
+    marginBottom: theme.spacing[1],
   },
   sectionTitle: {
-    fontSize: theme.fontSize.base,
+    fontSize: theme.fontSize.sm,
     fontWeight: theme.fontWeight.medium,
+    letterSpacing: 0.3,
     color: theme.colors.foregroundMuted,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: theme.spacing[2],
-    paddingHorizontal: theme.spacing[3],
+    minHeight: theme.density.row.listRowMinHeight,
+    paddingVertical: 10,
+    paddingHorizontal: {
+      xs: theme.spacing[3],
+      md: theme.spacing[4],
+    },
     borderRadius: {
       xs: theme.borderRadius.lg,
-      md: 0,
+      md: theme.borderRadius.md,
     },
+    borderCurve: "continuous" as const,
     marginBottom: {
       xs: theme.spacing[1],
       md: 0,
